@@ -293,3 +293,18 @@ body.boyutlaniyor .terminal-ekran { pointer-events: none; }
 .kayitli-menu { position: absolute; top: 100%; z-index: 12; min-width: 280px; background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; padding: 6px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
 .kayitli-satir { display: flex; align-items: center; gap: 6px; padding: 3px 2px; }
 .kayitli-ad { flex: 1; font-weight: 600; }
+
+/* çizim, seçim, gruplar */
+.sekil-katmani { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1000000; }
+.sekil { fill: none; stroke-width: 2; stroke-linecap: round; }
+.sekil-vurus { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: move; }
+.sekil-tutamak { fill: #fff; stroke: #2d70b3; stroke-width: 2; pointer-events: all; cursor: crosshair; }
+.cizim-ortusu { position: absolute; inset: 0; z-index: 20; cursor: crosshair; }
+.grup-katmani { position: absolute; left: 0; top: 0; pointer-events: none; }
+.grup-kutu { position: absolute; border: 1px dashed #9aa6b8; border-radius: 8px; }
+.grup-kutu.secili { border-color: var(--vurgu); }
+.grup-ad { position: absolute; left: 6px; top: -11px; background: var(--kagit); padding: 0 6px; font-size: 12px; font-weight: 600; color: #4a5263; border: 1px dashed #9aa6b8; border-radius: 4px; pointer-events: auto; cursor: move; user-select: none; }
+.grup-kutu.secili .grup-ad { color: var(--vurgu); border-color: var(--vurgu); }
+.secim-kutusu { position: absolute; border: 1px solid var(--vurgu); background: rgba(45, 112, 179, 0.08); pointer-events: none; }
+.araclar { display: flex; gap: 2px; }
+.araclar button.etkin { border-color: var(--vurgu); color: var(--vurgu); background: rgba(45, 112, 179, 0.08); }

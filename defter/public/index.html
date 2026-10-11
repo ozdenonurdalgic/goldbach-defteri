@@ -24,6 +24,13 @@
     <button id="blok-ekle" title="Blok ekle (B; kütüphane: K)">+ Blok</button>
     <button id="sigdir" title="Tüm blokları göster">⤢</button>
     <span id="yakinlik" class="yakinlik">100%</span>
+    <span class="araclar">
+      <button data-arac="sec" title="Seç / taşı (V)">↖</button>
+      <button data-arac="cizgi" title="Çizgi (L)">╱</button>
+      <button data-arac="daire" title="Daire (O)">◯</button>
+      <button data-arac="dikdortgen" title="Dikdörtgen (R)">▭</button>
+      <button id="grupla" title="Seçilenleri grupla (G) · grubu çöz: Shift+G">Grupla</button>
+    </span>
     <button id="tumunu-calistir" title="Tüm kod bloklarını sırayla çalıştır">▶ Tümünü çalıştır</button>
     <button id="terminal-dugme" title="Terminali aç/kapat (Ctrl+`)">Terminal</button>
     <button id="yardim-dugme">?</button>
@@ -45,6 +52,8 @@
     <h2>Kısa yardım</h2>
     <h3>Kanvas</h3>
     <p>Boş yere çift tıkla, <b>+ Blok</b> ya da <kbd>B</kbd>; kütüphaneden eklemek için <kbd>K</kbd> (imlecin olduğu yere). Bloğu üst çubuğundan sürükle, sağ alt köşesinden genişlet. Boşluğu sürükle ya da iki parmakla kaydır; <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+tekerlek ya da sıkıştırma ile yakınlaştır. <b>⤢</b> tüm blokları gösterir.</p>
+    <h3>Çizim ve gruplar</h3>
+    <p><kbd>L</kbd> çizgi, <kbd>O</kbd> daire, <kbd>R</kbd> dikdörtgen, <kbd>V</kbd> seç (ya da <kbd>Esc</kbd>). Uçlar karelere yapışır; <kbd>Alt</kbd> yapışmayı kapatır, <kbd>Shift</kbd> 45° / eşit kenar yapar. Seçili şeklin uçlarını sürükleyerek değiştir. <kbd>Shift</kbd>+tık ya da boşlukta <kbd>Shift</kbd>+sürükle ile çoklu seç; <kbd>G</kbd> grupla ve adlandır, <kbd>Shift</kbd>+<kbd>G</kbd> çöz. Grup adını sürükleyerek grubu taşı, çift tıklayarak yeniden adlandır. <kbd>Delete</kbd> seçilenleri siler.</p>
     <h3>Bloklar</h3>
     <ul>
       <li><b>Metin</b>: Markdown. Formül için <code>$a^2$</code> ya da <code>$$\sum_p \frac1p$$</code>. Tıklayınca düzenlenir, dışarı tıklayınca işlenir.</li>

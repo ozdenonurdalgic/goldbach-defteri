@@ -5,6 +5,7 @@ import metinBlogu from './bloklar/metin.js';
 import denklemBlogu from './bloklar/denklem.js';
 import grafikBlogu from './bloklar/grafik.js';
 import kodBlogu, { kodMotoru } from './bloklar/kod.js';
+import { cizimKur } from './cizim.js';
 
 const BLOK_TURLERI = {
   metin: { ad: 'Metin', yap: metinBlogu, bos: () => ({ metin: '' }) },
@@ -192,11 +193,15 @@ function yakinlastir(k, ex, ey) {
 }
 
 function sigdir() {
-  if (!defter.bloklar.length) { gorunum = { x: 40, y: 20, z: 1 }; return gorunumUygula(); }
+  if (!defter.bloklar.length && !defter.sekiller?.length) { gorunum = { x: 40, y: 20, z: 1 }; return gorunumUygula(); }
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for (const { b, kap } of govdeler.values()) {
     x0 = Math.min(x0, b.konum.x); y0 = Math.min(y0, b.konum.y);
     x1 = Math.max(x1, b.konum.x + kap.offsetWidth); y1 = Math.max(y1, b.konum.y + kap.offsetHeight);
+  }
+  for (const s of defter.sekiller || []) {
+    x0 = Math.min(x0, s.x1, s.x2); y0 = Math.min(y0, s.y1, s.y2);
+    x1 = Math.max(x1, s.x1, s.x2); y1 = Math.max(y1, s.y1, s.y2);
   }
   const r = sayfa.getBoundingClientRect();
   const z = Math.min(1, (r.width - 80) / (x1 - x0), (r.height - 80) / (y1 - y0));
@@ -208,6 +213,8 @@ function sigdir() {
 sayfa.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || (e.target !== sayfa && e.target !== dunya)) return;
   menuKapat();
+  if (e.shiftKey) return cizim.secimKutusu(e);
+  cizim.secimTemizle();
   try { sayfa.setPointerCapture(e.pointerId); } catch {}
   sayfa.classList.add('kaydiriliyor');
   const bas = { x: e.clientX, y: e.clientY, gx: gorunum.x, gy: gorunum.y };
@@ -520,6 +527,7 @@ function govdeKur(b) {
 function ciz() {
   canliBloklar.clear();
   govdeler.clear();
+  boyutGozlemci.disconnect();
   menuKapat();
   dunya.innerHTML = '';
   sayfa.innerHTML = '';
@@ -542,14 +550,8 @@ function ciz() {
       if (is === 'sil') blokSil(i);
     };
     arac.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('button')) return;
-      const { x, y } = b.konum;
-      surukle(arac, e, (dx, dy) => {
-        b.konum.x = yasla(x + dx);
-        b.konum.y = yasla(y + dy);
-        kap.style.left = b.konum.x + 'px';
-        kap.style.top = b.konum.y + 'px';
-      });
+      if (e.target.closest('button') || e.button !== 0) return;
+      cizim.tasimaBaslat(b.id, e); // seçimdeki / gruptaki her şey birlikte taşınır
     });
     kap.addEventListener('pointerdown', () => { kap.style.zIndex = ++enUst; }, true);
     kap.append(arac);
@@ -600,8 +602,17 @@ function ciz() {
       degisti();
     }
     govdeler.set(b.id, { govde, b, kap });
+    boyutGozlemci.observe(kap);
   });
+  cizim.ciz();
 }
+
+// blok yüksekliği değişince (yazı uzayınca) grup çerçevelerini güncelle
+let grupKare = 0;
+const boyutGozlemci = new ResizeObserver(() => {
+  cancelAnimationFrame(grupKare);
+  grupKare = requestAnimationFrame(() => cizim.gruplariCiz());
+});
 
 // ---------- defter yükleme ----------
 
@@ -693,6 +704,14 @@ $('#blok-ekle').addEventListener('click', (e) => {
 $('#sigdir').addEventListener('click', sigdir);
 
 $('#yardim-dugme').addEventListener('click', () => $('#yardim').showModal());
+
+const cizim = cizimKur({
+  defter: () => defter,
+  gorunum: () => gorunum,
+  sayfa, dunya, dunyaya, yasla, degisti, bildir,
+  blokKap: (id) => govdeler.get(id)?.kap,
+  yenidenCiz: () => ciz(),
+});
 
 yukle(decodeURIComponent(location.hash.slice(1)) || 'goldbach').catch((e) => {
   durumGoster('HATA', 'hata');

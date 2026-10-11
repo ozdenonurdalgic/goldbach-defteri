@@ -1,0 +1,322 @@
+// Kanvas üzerinde şekiller (çizgi, daire, dikdörtgen), seçim, taşıma ve gruplar.
+//
+// defter.sekiller: [{ id, tur: 'cizgi'|'daire'|'dikdortgen', x1, y1, x2, y2 }]  (daire = kutuya çizilen elips)
+// defter.gruplar:  [{ id, ad, uyeler: [blok ya da şekil id] }]  — bir öğe en fazla bir grupta
+//
+// Uç noktalar kareli zemine (20 px) yapışır; Alt basılıyken yapışma kapalı.
+// Shift: çizgide 45° adımlar, daire/dikdörtgende eşit kenar.
+
+const SVG = 'http://www.w3.org/2000/svg';
+const MUREKKEP = '#1d2330';
+const SECIM = '#2d70b3';
+
+export function cizimKur(api) {
+  const { sayfa, dunya, dunyaya, yasla, degisti, bildir, blokKap } = api;
+  const defter = () => api.defter();
+
+  let arac = 'sec';
+  const secim = new Set();
+
+  const svg = document.createElementNS(SVG, 'svg');
+  svg.classList.add('sekil-katmani');
+  const grupKatmani = document.createElement('div');
+  grupKatmani.className = 'grup-katmani';
+  const ortu = document.createElement('div'); // çizim aracı seçiliyken imleci yakalar
+  ortu.className = 'cizim-ortusu';
+
+  const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  const sekiller = () => (defter().sekiller ||= []);
+  const gruplar = () => (defter().gruplar ||= []);
+  const yapis = (v, e) => (e.altKey ? v : yasla(v));
+  const varMi = (i) => defter().bloklar.some((b) => b.id === i) || sekiller().some((s) => s.id === i);
+
+  function grubu(i) { return gruplar().find((g) => g.uyeler.includes(i)); }
+  function uyeler(i) { const g = grubu(i); return g ? g.uyeler.filter(varMi) : [i]; }
+
+  // Öğenin dünya koordinatlarında kutusu
+  function kutu(i) {
+    const s = sekiller().find((x) => x.id === i);
+    if (s) return { x0: Math.min(s.x1, s.x2), y0: Math.min(s.y1, s.y2), x1: Math.max(s.x1, s.x2), y1: Math.max(s.y1, s.y2) };
+    const b = defter().bloklar.find((x) => x.id === i);
+    const kap = blokKap(i);
+    if (!b?.konum || !kap) return null;
+    return { x0: b.konum.x, y0: b.konum.y, x1: b.konum.x + kap.offsetWidth, y1: b.konum.y + kap.offsetHeight };
+  }
+
+  // ---------- çizim ----------
+
+  function sekilEl(s) {
+    const g = document.createElementNS(SVG, 'g');
+    const yap = () => {
+      if (s.tur === 'cizgi') {
+        const l = document.createElementNS(SVG, 'line');
+        l.setAttribute('x1', s.x1); l.setAttribute('y1', s.y1); l.setAttribute('x2', s.x2); l.setAttribute('y2', s.y2);
+        return l;
+      }
+      const x = Math.min(s.x1, s.x2), y = Math.min(s.y1, s.y2), w = Math.abs(s.x2 - s.x1), h = Math.abs(s.y2 - s.y1);
+      if (s.tur === 'daire') {
+        const e = document.createElementNS(SVG, 'ellipse');
+        e.setAttribute('cx', x + w / 2); e.setAttribute('cy', y + h / 2); e.setAttribute('rx', w / 2); e.setAttribute('ry', h / 2);
+        return e;
+      }
+      const r = document.createElementNS(SVG, 'rect');
+      r.setAttribute('x', x); r.setAttribute('y', y); r.setAttribute('width', w); r.setAttribute('height', h);
+      return r;
+    };
+    const gor = yap();
+    gor.setAttribute('class', 'sekil');
+    gor.setAttribute('stroke', secim.has(s.id) ? SECIM : MUREKKEP);
+    const vur = yap(); // geniş, görünmez tıklama alanı
+    vur.setAttribute('class', 'sekil-vurus');
+    vur.addEventListener('pointerdown', (e) => {
+      if (arac !== 'sec' || e.button !== 0) return;
+      e.stopPropagation();
+      tasimaBaslat(s.id, e);
+    });
+    g.append(gor, vur);
+    return g;
+  }
+
+  function tutamaklar(s) {
+    const g = document.createElementNS(SVG, 'g');
+    for (const uc of [1, 2]) {
+      const c = document.createElementNS(SVG, 'circle');
+      c.setAttribute('cx', s['x' + uc]); c.setAttribute('cy', s['y' + uc]); c.setAttribute('r', 5);
+      c.setAttribute('class', 'sekil-tutamak');
+      c.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        const bas = { ...s };
+        surukle(c, e, (dx, dy, ev) => {
+          s['x' + uc] = yapis(bas['x' + uc] + dx, ev);
+          s['y' + uc] = yapis(bas['y' + uc] + dy, ev);
+          sekilleriCiz();
+        });
+      });
+      g.append(c);
+    }
+    return g;
+  }
+
+  function sekilleriCiz() {
+    svg.replaceChildren();
+    for (const s of sekiller()) svg.append(sekilEl(s));
+    const tek = secim.size === 1 && sekiller().find((s) => secim.has(s.id));
+    if (tek && !grubu(tek.id)) svg.append(tutamaklar(tek));
+    gruplariCiz();
+  }
+
+  function gruplariCiz() {
+    grupKatmani.replaceChildren();
+    // boş ya da tek üyeli kalan grupları temizle
+    const once = gruplar().length;
+    defter().gruplar = gruplar().filter((g) => (g.uyeler = g.uyeler.filter(varMi)).length > 1);
+    if (gruplar().length !== once) degisti();
+    for (const g of gruplar()) {
+      const kutular = g.uyeler.map(kutu).filter(Boolean);
+      if (!kutular.length) continue;
+      const k = {
+        x0: Math.min(...kutular.map((b) => b.x0)) - 8, y0: Math.min(...kutular.map((b) => b.y0)) - 8,
+        x1: Math.max(...kutular.map((b) => b.x1)) + 8, y1: Math.max(...kutular.map((b) => b.y1)) + 8,
+      };
+      const d = document.createElement('div');
+      d.className = 'grup-kutu' + (g.uyeler.every((u) => secim.has(u)) ? ' secili' : '');
+      Object.assign(d.style, { left: k.x0 + 'px', top: k.y0 + 'px', width: k.x1 - k.x0 + 'px', height: k.y1 - k.y0 + 'px' });
+      const et = document.createElement('div');
+      et.className = 'grup-ad';
+      et.textContent = g.ad;
+      et.title = 'Sürükle: grubu taşı · çift tık: yeniden adlandır';
+      et.addEventListener('pointerdown', (e) => { e.stopPropagation(); tasimaBaslat(g.uyeler[0], e); });
+      et.addEventListener('dblclick', (e) => {
+        e.stopPropagation();
+        const ad = prompt('Grup adı:', g.ad);
+        if (ad?.trim()) { g.ad = ad.trim(); degisti(); gruplariCiz(); }
+      });
+      d.append(et);
+      grupKatmani.append(d);
+    }
+  }
+
+  // ---------- seçim ----------
+
+  function secimGoster() {
+    for (const b of defter().bloklar) blokKap(b.id)?.classList.toggle('secili', secim.has(b.id));
+    sekilleriCiz();
+  }
+
+  function sec(i, ekle) {
+    if (!ekle) secim.clear();
+    for (const u of uyeler(i)) secim.add(u);
+    secimGoster();
+  }
+
+  function secimTemizle() {
+    if (!secim.size) return;
+    secim.clear();
+    secimGoster();
+  }
+
+  // Shift + boşluğu sürükle: dikdörtgenle seç
+  function secimKutusu(e) {
+    const bas = dunyaya(e.clientX, e.clientY);
+    const kutuEl = document.createElement('div');
+    kutuEl.className = 'secim-kutusu';
+    dunya.append(kutuEl);
+    surukle(sayfa, e, (dx, dy) => {
+      const x0 = Math.min(bas.x, bas.x + dx), y0 = Math.min(bas.y, bas.y + dy);
+      Object.assign(kutuEl.style, { left: x0 + 'px', top: y0 + 'px', width: Math.abs(dx) + 'px', height: Math.abs(dy) + 'px' });
+      secim.clear();
+      const x1 = x0 + Math.abs(dx), y1 = y0 + Math.abs(dy);
+      for (const i of [...defter().bloklar.map((b) => b.id), ...sekiller().map((s) => s.id)]) {
+        const k = kutu(i);
+        if (k && k.x0 >= x0 && k.y0 >= y0 && k.x1 <= x1 && k.y1 <= y1) for (const u of uyeler(i)) secim.add(u);
+      }
+      secimGoster();
+    }, () => kutuEl.remove(), false);
+  }
+
+  // ---------- taşıma ----------
+
+  // Öğeyi (seçili değilse seçerek) ve seçimdeki her şeyi birlikte taşı
+  function tasimaBaslat(i, e) {
+    if (!secim.has(i)) sec(i, e.shiftKey);
+    else if (e.shiftKey) { for (const u of uyeler(i)) secim.delete(u); secimGoster(); return; }
+    const bas = new Map();
+    for (const u of secim) {
+      const b = defter().bloklar.find((x) => x.id === u);
+      if (b) bas.set(u, { b, x: b.konum.x, y: b.konum.y });
+      const s = sekiller().find((x) => x.id === u);
+      if (s) bas.set(u, { s, ...s });
+    }
+    surukle(e.currentTarget || e.target, e, (dx, dy, ev) => {
+      dx = ev.altKey ? dx : yasla(dx);
+      dy = ev.altKey ? dy : yasla(dy);
+      for (const [u, o] of bas) {
+        if (o.b) {
+          o.b.konum.x = o.x + dx; o.b.konum.y = o.y + dy;
+          const kap = blokKap(u);
+          if (kap) { kap.style.left = o.b.konum.x + 'px'; kap.style.top = o.b.konum.y + 'px'; }
+        } else {
+          o.s.x1 = o.x1 + dx; o.s.y1 = o.y1 + dy; o.s.x2 = o.x2 + dx; o.s.y2 = o.y2 + dy;
+        }
+      }
+      sekilleriCiz();
+    });
+  }
+
+  // fn(dx, dy, olay) dünya biriminde; bırakınca oynadıysa kaydeder.
+  // Dinleyiciler window'da: sürüklenen SVG öğesi yeniden çizilip DOM'dan çıksa da sürer.
+  function surukle(el, e, fn, bitis, kaydet = true) {
+    e.preventDefault();
+    const z = api.gorunum().z;
+    const bas = { x: e.clientX, y: e.clientY };
+    let oynadi = false;
+    const hareket = (ev) => { oynadi = true; fn((ev.clientX - bas.x) / z, (ev.clientY - bas.y) / z, ev); };
+    const birak = () => {
+      window.removeEventListener('pointermove', hareket);
+      window.removeEventListener('pointerup', birak);
+      window.removeEventListener('pointercancel', birak);
+      bitis?.();
+      if (oynadi && kaydet) degisti();
+    };
+    window.addEventListener('pointermove', hareket);
+    window.addEventListener('pointerup', birak);
+    window.addEventListener('pointercancel', birak);
+  }
+
+  // ---------- şekil çizme ----------
+
+  ortu.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const p = dunyaya(e.clientX, e.clientY);
+    const s = { id: id(), tur: arac, x1: yapis(p.x, e), y1: yapis(p.y, e), x2: yapis(p.x, e), y2: yapis(p.y, e) };
+    sekiller().push(s);
+    surukle(ortu, e, (dx, dy, ev) => {
+      let x2 = yapis(p.x + dx, ev), y2 = yapis(p.y + dy, ev);
+      if (ev.shiftKey) {
+        const w = x2 - s.x1, h = y2 - s.y1;
+        if (s.tur === 'cizgi') {
+          const a = Math.round(Math.atan2(h, w) / (Math.PI / 4)) * (Math.PI / 4), r = Math.hypot(w, h);
+          x2 = s.x1 + Math.round(Math.cos(a) * r); y2 = s.y1 + Math.round(Math.sin(a) * r);
+        } else {
+          const m = Math.max(Math.abs(w), Math.abs(h));
+          x2 = s.x1 + Math.sign(w || 1) * m; y2 = s.y1 + Math.sign(h || 1) * m;
+        }
+      }
+      s.x2 = x2; s.y2 = y2;
+      sekilleriCiz();
+    }, () => {
+      // tıklayıp bırakınca oluşan boş şekli at
+      if (s.x1 === s.x2 && s.y1 === s.y2) sekiller().splice(sekiller().indexOf(s), 1);
+      sekilleriCiz();
+    });
+  });
+
+  function aracSec(a) {
+    arac = a;
+    ortu.hidden = a === 'sec';
+    for (const d of document.querySelectorAll('[data-arac]')) d.classList.toggle('etkin', d.dataset.arac === a);
+  }
+
+  // ---------- gruplama, silme ----------
+
+  function grupla() {
+    if (secim.size < 2) return bildir('Gruplamak için en az iki öğe seç (Shift+tık ya da Shift+sürükle).');
+    const ad = prompt('Grup adı:');
+    if (!ad?.trim()) return;
+    for (const g of gruplar()) g.uyeler = g.uyeler.filter((u) => !secim.has(u));
+    gruplar().push({ id: id(), ad: ad.trim(), uyeler: [...secim] });
+    degisti();
+    secimGoster();
+  }
+
+  function grubuCoz() {
+    const once = gruplar().length;
+    defter().gruplar = gruplar().filter((g) => !g.uyeler.some((u) => secim.has(u)));
+    if (gruplar().length !== once) { degisti(); secimGoster(); }
+  }
+
+  function seciliSil() {
+    if (!secim.size) return;
+    const once = structuredClone({ bloklar: defter().bloklar, sekiller: sekiller(), gruplar: gruplar() });
+    defter().bloklar = defter().bloklar.filter((b) => !secim.has(b.id));
+    defter().sekiller = sekiller().filter((s) => !secim.has(s.id));
+    secim.clear();
+    degisti();
+    api.yenidenCiz();
+    bildir('Seçilenler silindi.', {
+      ad: 'Geri al',
+      yap: () => { Object.assign(defter(), once); degisti(); api.yenidenCiz(); },
+    });
+  }
+
+  // ---------- klavye ----------
+
+  window.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.repeat) return;
+    if (e.target.closest?.('input, textarea, select, math-field, [contenteditable], .terminal-panel')) return;
+    const t = e.key.toLowerCase();
+    const araclar = { v: 'sec', l: 'cizgi', o: 'daire', r: 'dikdortgen' };
+    if (araclar[t] && !e.altKey) { e.preventDefault(); aracSec(araclar[t]); }
+    else if (t === 'g') { e.preventDefault(); e.shiftKey ? grubuCoz() : grupla(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); seciliSil(); }
+    else if (e.key === 'Escape') { aracSec('sec'); secimTemizle(); }
+  });
+
+  for (const d of document.querySelectorAll('[data-arac]')) d.addEventListener('click', () => aracSec(d.dataset.arac));
+  document.getElementById('grupla')?.addEventListener('click', grupla);
+  aracSec('sec');
+
+  return {
+    // uygulama ciz() sonunda çağırır: katmanları dünyaya yeniden ekle
+    ciz() {
+      for (const i of [...secim]) if (!varMi(i)) secim.delete(i);
+      dunya.append(grupKatmani, svg);
+      sayfa.append(ortu);
+      secimGoster();
+    },
+    gruplariCiz,
+    tasimaBaslat,
+    secimKutusu,
+    secimTemizle,
+  };
+}
