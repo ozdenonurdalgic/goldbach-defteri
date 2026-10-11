@@ -314,7 +314,7 @@ body.boyutlaniyor .terminal-ekran { pointer-events: none; }
 .araclar .ayrac { width: 1px; background: var(--cizgi); margin: 2px 4px; }
 .araclar-icerik { display: flex; gap: 2px; }
 .katlama-hat { fill: none; stroke: #1d2330; stroke-width: 1.5; stroke-linejoin: round; }
-.katlama-bag { stroke: #2d70b3; stroke-width: 1.5; opacity: 0.25; }
+.katlama-bag { stroke: #2d70b3; stroke-width: 3; opacity: 0.3; }
 .katlama-sayi { font: 9px var(--kod); fill: var(--soluk); text-anchor: middle; }
 .katlama-baslik { font: 600 12px var(--yazi); fill: #4a5263; }
 .katlama-vurus { fill: transparent; pointer-events: all; cursor: move; }
