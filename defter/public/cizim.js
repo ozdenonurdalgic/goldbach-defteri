@@ -239,7 +239,86 @@ export function cizimKur(api) {
     return g;
   }
 
-  // M: katlama, O: çember, S: spiral
+  // ---------- çift kollu (Fermat tipi) spiral ----------
+  // t = n − k; P(t) = işaret(t) · r(|t|) · (sin, −cos)(2π|t|/m). P(−t) = −P(t):
+  // n ile 2k − n merkeze göre tam karşı karşıya (180°) ve aynı yarıçapta. k merkezde.
+  // f: 'dogrusal' → r = R0 + B·|t|/m (turlar arası sabit),  'kok' → r = R0 + C·√(|t|/m) (Fermat).
+  const CIFT_R0 = 14, CIFT_B = 40, CIFT_C = 90;
+  function ciftR(s, u) { return u === 0 ? 0 : CIFT_R0 + (s.f === 'kok' ? CIFT_C * Math.sqrt(u / s.m) : (CIFT_B * u) / s.m); }
+  function ciftBoyut(s, merkez) {
+    const R = ciftR(s, s.k) + 22;
+    const m = merkez || { x: (s.x1 + s.x2) / 2, y: (s.y1 + s.y2) / 2 };
+    s.x1 = m.x - R; s.y1 = m.y - R; s.x2 = m.x + R; s.y2 = m.y + R;
+  }
+  function ciftEl(s) {
+    const { k, m } = s;
+    const cx = (s.x1 + s.x2) / 2, cy = (s.y1 + s.y2) / 2;
+    const P = (n, ek = 0) => {
+      const t = n - k, u = Math.abs(t);
+      if (u === 0) return [cx, cy];
+      const r = (ciftR(s, u) + ek) * Math.sign(t), a = (2 * Math.PI * u) / m;
+      return [cx + r * Math.sin(a), cy - r * Math.cos(a)];
+    };
+    const g = el('g', {});
+    for (let i = 0; i < k; i++) {
+      if (asalMi(i) && asalMi(2 * k - i)) {
+        const [x1, y1] = P(i), [x2, y2] = P(2 * k - i);
+        g.append(el('line', { x1, y1, x2, y2, class: 'katlama-bag' }));
+      }
+    }
+    const yay = [];
+    for (let t = 0; t <= 2 * k * 8; t++) yay.push(P(t / 8).join(','));
+    g.append(el('polyline', { points: yay.join(' '), class: 'katlama-hat' }));
+    for (let n = 0; n <= 2 * k; n++) {
+      const [x, y] = P(n);
+      g.append(el('circle', { cx: x, cy: y, r: 4, fill: asalMi(n) ? ASAL : BILESIK }));
+      if (n === k) continue;
+      const [lx, ly] = P(n, 11);
+      const t = el('text', { x: lx, y: ly + 3, class: 'katlama-sayi' });
+      t.textContent = n;
+      g.append(t);
+    }
+    if (asalMi(k)) g.append(el('circle', { cx, cy, r: 8, class: 'cember-kk' }));
+    const baslik = el('text', { x: cx, y: s.y1 - 6, class: 'katlama-baslik cift-baslik', 'text-anchor': 'middle' });
+    baslik.textContent = `2k = ${2 * k}, m = ${m}, r ~ ${s.f === 'kok' ? '√t' : 't'}`;
+    const ti = el('title', {}); ti.textContent = 'Tıkla: yarıçap büyümesi doğrusal ↔ karekök';
+    baslik.append(ti);
+    baslik.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      s.f = s.f === 'kok' ? 'dogrusal' : 'kok';
+      ciftBoyut(s, { x: cx, y: cy });
+      degisti();
+      sekilleriCiz();
+    });
+    g.append(baslik);
+
+    const vur = el('circle', { cx, cy, r: ciftR(s, k) + 22, class: 'katlama-vurus' + (secim.has(s.id) ? ' secili' : '') });
+    vur.addEventListener('pointerdown', (e) => {
+      if (arac !== 'sec' || e.button !== 0) return;
+      e.stopPropagation();
+      tasimaBaslat(s.id, e);
+    });
+    g.append(vur);
+    const tutamak = (x, y, ozellik, ipucu) => {
+      const t = el('circle', { cx: x, cy: y, r: 10, class: 'katlama-tutamak' });
+      const tt = el('title', {}); tt.textContent = ipucu; t.append(tt);
+      t.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        const v0 = s[ozellik], merkez = { x: cx, y: cy };
+        surukle(t, e, (dx) => {
+          const yeni = Math.max(ozellik === 'm' ? 2 : 1, v0 + Math.round(dx / KAT_ADIM));
+          if (yeni !== s[ozellik]) { s[ozellik] = yeni; ciftBoyut(s, merkez); sekilleriCiz(); }
+        });
+      });
+      g.append(t);
+    };
+    tutamak(...P(2 * k), 'k', 'Sağa/sola sürükle: k');
+    tutamak(cx, cy, 'm', 'Sağa/sola sürükle: m (bir turdaki sayı)');
+    return g;
+  }
+
+  // M: katlama, O: çember, S: spiral, W: çift kollu spiral
   function katlamaEkle(tur = 'katlama') {
     const cevap = prompt('k (2k çift sayı):', '10');
     if (cevap === null) return;
@@ -249,7 +328,13 @@ export function cizimKur(api) {
     const p = sonFare || { x: r.left + r.width / 3, y: r.top + r.height / 3 };
     const d = dunyaya(p.x, p.y);
     const s = { id: id(), tur, k, x1: yasla(d.x), y1: yasla(d.y) };
-    if (tur === 'spiral') {
+    if (tur === 'cift') {
+      const mc = prompt('m (bir turdaki sayı adedi):', '6');
+      if (mc === null) return;
+      s.m = Math.max(2, Math.floor(Number(mc)) || 6);
+      s.f = 'dogrusal';
+      ciftBoyut(s, { x: yasla(d.x), y: yasla(d.y) });
+    } else if (tur === 'spiral') {
       const mc = prompt('m (bir turdaki sayı adedi):', '6');
       if (mc === null) return;
       s.m = Math.max(2, Math.floor(Number(mc)) || 6);
@@ -271,6 +356,7 @@ export function cizimKur(api) {
     if (s.tur === 'katlama') return katlamaEl(s);
     if (s.tur === 'cember') return cemberEl(s);
     if (s.tur === 'spiral') return spiralEl(s);
+    if (s.tur === 'cift') return ciftEl(s);
     const g = document.createElementNS(SVG, 'g');
     const yap = () => {
       if (s.tur === 'cizgi') {
@@ -327,7 +413,7 @@ export function cizimKur(api) {
     svg.replaceChildren();
     for (const s of sekiller()) svg.append(sekilEl(s));
     const tek = secim.size === 1 && sekiller().find((s) => secim.has(s.id));
-    if (tek && !['katlama', 'cember', 'spiral'].includes(tek.tur) && !grubu(tek.id)) svg.append(tutamaklar(tek));
+    if (tek && !['katlama', 'cember', 'spiral', 'cift'].includes(tek.tur) && !grubu(tek.id)) svg.append(tutamaklar(tek));
     gruplariCiz();
   }
 
@@ -547,6 +633,7 @@ export function cizimKur(api) {
     else if (t === 'm' && !e.altKey) { e.preventDefault(); katlamaEkle('katlama'); }
     else if (t === 'o' && !e.altKey) { e.preventDefault(); katlamaEkle('cember'); }
     else if (t === 's' && !e.altKey) { e.preventDefault(); katlamaEkle('spiral'); }
+    else if (t === 'w' && !e.altKey) { e.preventDefault(); katlamaEkle('cift'); }
     else if (t === 'g') { e.preventDefault(); e.shiftKey ? grubuCoz() : grupla(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); seciliSil(); }
     else if (e.key === 'Escape') { aracSec('sec'); secimTemizle(); }
