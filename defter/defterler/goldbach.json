@@ -1,6 +1,6 @@
 {
  "baslik": "Goldbach",
- "surum": 12,
+ "surum": 16,
  "olusturuldu": "2026-10-11T12:15:30.797Z",
  "bloklar": [
   {
@@ -8,8 +8,8 @@
    "tur": "metin",
    "kutuphane": "mv3tn3kq6wesu",
    "konum": {
-    "x": 0,
-    "y": 0,
+    "x": 440,
+    "y": 20,
     "g": 640
    }
   },
@@ -36,5 +36,10 @@
    }
   }
  ],
- "guncellendi": "2026-10-11T12:53:14.693Z"
+ "guncellendi": "2026-10-11T12:54:28.423Z",
+ "gorunum": {
+  "x": 41,
+  "y": 19.12109375,
+  "z": 1
+ }
 }

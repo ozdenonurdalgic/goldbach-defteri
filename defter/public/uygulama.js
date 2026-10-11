@@ -262,6 +262,22 @@ function surukle(el, e, hareketFn) {
   el.addEventListener('pointercancel', birak);
 }
 
+// Klavye: B = blok ekle, K = kütüphaneden ekle (imlecin olduğu yere)
+let sonFare = null;
+sayfa.addEventListener('pointermove', (e) => { sonFare = { x: e.clientX, y: e.clientY }; });
+sayfa.addEventListener('pointerleave', () => { sonFare = null; });
+window.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  const t = e.target;
+  if (t.closest?.('input, textarea, select, math-field, [contenteditable], .terminal-panel')) return;
+  const tus = e.key.toLowerCase();
+  if (tus !== 'b' && tus !== 'k') return;
+  e.preventDefault();
+  const r = sayfa.getBoundingClientRect();
+  const p = sonFare || { x: r.left + r.width / 3, y: r.top + r.height / 3 };
+  kanvasMenu(dunyaya(p.x, p.y), p.x, p.y, tus === 'k');
+});
+
 function menuKapat() { document.querySelector('.kanvas-menu')?.remove(); }
 window.addEventListener('keydown', (e) => { if (e.key === 'Escape') menuKapat(); });
 
@@ -419,11 +435,12 @@ function kayitliEkle(k, nokta, bagli) {
 }
 
 // Ekleme menüsü: blok türleri + kütüphane. nokta dünya koordinatı, (ex, ey) ekran konumu
-function kanvasMenu(nokta, ex, ey) {
+function kanvasMenu(nokta, ex, ey, yalnizKutuphane = false) {
   menuKapat();
   nokta = { x: yasla(nokta.x), y: yasla(nokta.y) };
   const m = document.createElement('div');
   m.className = 'kanvas-menu';
+  if (!yalnizKutuphane) {
   const turler = document.createElement('div');
   turler.className = 'turler';
   for (const [tur, t] of Object.entries(BLOK_TURLERI)) {
@@ -433,6 +450,7 @@ function kanvasMenu(nokta, ex, ey) {
     turler.append(btn);
   }
   m.append(turler);
+  }
   const bas = document.createElement('div');
   bas.className = 'baslik-k';
   bas.textContent = kutuphane.bloklar.length ? 'Kütüphane' : 'Kütüphane boş — bir bloğa ✎ ile ad ver.';
