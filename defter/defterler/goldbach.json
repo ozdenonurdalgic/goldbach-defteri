@@ -1,99 +1,14 @@
 {
  "baslik": "Goldbach",
- "surum": 51,
+ "surum": 59,
  "olusturuldu": "2026-10-11T12:15:30.797Z",
  "bloklar": [],
- "guncellendi": "2026-10-11T14:36:52.973Z",
+ "guncellendi": "2026-10-11T14:40:26.583Z",
  "gorunum": {
-  "x": 488.2642024568628,
-  "y": 329.133722196841,
-  "z": 0.7396151745952554
+  "x": 350.5751626403046,
+  "y": 269.19371241503205,
+  "z": 0.9319444774429629
  },
- "sekiller": [
-  {
-   "id": "mv3xdxg7lhha3",
-   "tur": "cizgi",
-   "renk": "#1d2330",
-   "kalinlik": 2,
-   "x1": 280,
-   "y1": -280,
-   "x2": 500,
-   "y2": -260
-  },
-  {
-   "id": "mv3xdy4ak8f36",
-   "tur": "cizgi",
-   "renk": "#1d2330",
-   "kalinlik": 2,
-   "x1": 460,
-   "y1": -340,
-   "x2": 420,
-   "y2": -140
-  },
-  {
-   "id": "mv3xdywjdmqx5",
-   "tur": "cizgi",
-   "renk": "#1d2330",
-   "kalinlik": 2,
-   "x1": 300,
-   "y1": -380,
-   "x2": 500,
-   "y2": -380
-  },
-  {
-   "id": "mv3xe4pcercof",
-   "tur": "cizgi",
-   "renk": "#1d2330",
-   "kalinlik": 2,
-   "x1": 340,
-   "y1": -400,
-   "x2": 600,
-   "y2": -240
-  },
-  {
-   "id": "mv3xe671ybfu2",
-   "tur": "cizgi",
-   "renk": "#1d2330",
-   "kalinlik": 2,
-   "x1": 540,
-   "y1": -380,
-   "x2": 720,
-   "y2": -160
-  },
-  {
-   "id": "mv3xe7dmzftfc",
-   "tur": "cizgi",
-   "renk": "#1d2330",
-   "kalinlik": 2,
-   "x1": 740,
-   "y1": -340,
-   "x2": 740,
-   "y2": -160
-  },
-  {
-   "id": "mv3xec0a75czo",
-   "tur": "cizgi",
-   "renk": "#1d2330",
-   "kalinlik": 2,
-   "x1": 240,
-   "y1": -400,
-   "x2": 800,
-   "y2": -60
-  }
- ],
- "gruplar": [
-  {
-   "id": "mv3xf711fy520",
-   "ad": "test 2",
-   "uyeler": [
-    "mv3xe4pcercof",
-    "mv3xe671ybfu2",
-    "mv3xdywjdmqx5",
-    "mv3xec0a75czo",
-    "mv3xdxg7lhha3",
-    "mv3xdy4ak8f36",
-    "mv3xe7dmzftfc"
-   ]
-  }
- ]
+ "sekiller": [],
+ "gruplar": []
 }

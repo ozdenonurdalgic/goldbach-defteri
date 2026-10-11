@@ -1,13 +1,91 @@
 {
  "baslik": "Kütüphane",
- "surum": 1,
+ "surum": 2,
  "bloklar": [
   {
    "tur": "metin",
    "metin": "# Goldbach sanısı\n\nHer çift $n > 2$ iki asalın toplamıdır: $n = p + q$.\n\n$r(n)$: sırasız yazılış sayısı ($p \\le q$). Hardy–Littlewood tahmini:",
    "id": "mv3tn3kq6wesu",
    "ad": "test"
+  },
+  {
+   "id": "mv3xj7skaqjda",
+   "ad": "test 2",
+   "tur": "grup",
+   "bloklar": [],
+   "sekiller": [
+    {
+     "id": "mv3xdxg7lhha3",
+     "tur": "cizgi",
+     "renk": "#1d2330",
+     "kalinlik": 2,
+     "x1": 40,
+     "y1": 120,
+     "x2": 260,
+     "y2": 140
+    },
+    {
+     "id": "mv3xdy4ak8f36",
+     "tur": "cizgi",
+     "renk": "#1d2330",
+     "kalinlik": 2,
+     "x1": 220,
+     "y1": 60,
+     "x2": 180,
+     "y2": 260
+    },
+    {
+     "id": "mv3xdywjdmqx5",
+     "tur": "cizgi",
+     "renk": "#1d2330",
+     "kalinlik": 2,
+     "x1": 60,
+     "y1": 20,
+     "x2": 260,
+     "y2": 20
+    },
+    {
+     "id": "mv3xe4pcercof",
+     "tur": "cizgi",
+     "renk": "#1d2330",
+     "kalinlik": 2,
+     "x1": 100,
+     "y1": 0,
+     "x2": 360,
+     "y2": 160
+    },
+    {
+     "id": "mv3xe671ybfu2",
+     "tur": "cizgi",
+     "renk": "#1d2330",
+     "kalinlik": 2,
+     "x1": 300,
+     "y1": 20,
+     "x2": 480,
+     "y2": 240
+    },
+    {
+     "id": "mv3xe7dmzftfc",
+     "tur": "cizgi",
+     "renk": "#1d2330",
+     "kalinlik": 2,
+     "x1": 500,
+     "y1": 60,
+     "x2": 500,
+     "y2": 240
+    },
+    {
+     "id": "mv3xec0a75czo",
+     "tur": "cizgi",
+     "renk": "#1d2330",
+     "kalinlik": 2,
+     "x1": 0,
+     "y1": 0,
+     "x2": 560,
+     "y2": 340
+    }
+   ]
   }
  ],
- "guncellendi": "2026-10-11T12:50:48.453Z"
+ "guncellendi": "2026-10-11T14:39:45.753Z"
 }

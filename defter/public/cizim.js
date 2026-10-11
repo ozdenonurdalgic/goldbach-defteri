@@ -6,6 +6,8 @@
 // Uç noktalar kareli zemine (20 px) yapışır; Alt basılıyken yapışma kapalı.
 // Shift: çizgide 45° adımlar, daire/dikdörtgende eşit kenar.
 
+import { asalMi } from './goldbach.js';
+
 const SVG = 'http://www.w3.org/2000/svg';
 const MUREKKEP = '#1d2330';
 export const RENKLER = ['#1d2330', '#c0392b', '#2d70b3', '#388c46', '#e67e22', '#6042a6'];
@@ -47,7 +49,93 @@ export function cizimKur(api) {
 
   // ---------- çizim ----------
 
+  // ---------- Goldbach katlaması ----------
+  // 2k için: alt sıra 0..k soldan sağa, k'da yukarı kıvrılır, üst sıra k+1..2k sağdan sola.
+  // Böylece i ile 2k−i üst üste gelir. Asal: mavi, değil: kırmızı; iki asal karşılıklıysa ince mavi bağ.
+  const KAT_ADIM = 20, KAT_YUKSEKLIK = 80;
+  const ASAL = '#2d70b3', BILESIK = '#c0392b';
+
+  function katlamaBoyut(s) {
+    s.x2 = s.x1 + s.k * KAT_ADIM;
+    s.y2 = s.y1 + KAT_YUKSEKLIK;
+  }
+
+  function el(ad, ozellik) {
+    const e = document.createElementNS(SVG, ad);
+    for (const [a, v] of Object.entries(ozellik)) e.setAttribute(a, v);
+    return e;
+  }
+
+  function katlamaEl(s) {
+    katlamaBoyut(s);
+    const { x1: x, y1: ust, y2: alt, k } = s;
+    const g = el('g', {});
+    const bx = (i) => x + i * KAT_ADIM; // alt sırada i'nin, üst sırada 2k−i'nin x'i
+    // bağlar (en altta)
+    for (let i = 0; i < k; i++) {
+      if (asalMi(i) && asalMi(2 * k - i)) g.append(el('line', { x1: bx(i), y1: alt, x2: bx(i), y2: ust, class: 'katlama-bag' }));
+    }
+    // köşeli ters C
+    g.append(el('polyline', { points: `${bx(0)},${alt} ${bx(k)},${alt} ${bx(k)},${ust} ${bx(0)},${ust}`, class: 'katlama-hat' }));
+    // noktalar ve sayılar
+    const nokta = (n, cx, cy, etiketY) => {
+      g.append(el('circle', { cx, cy, r: 4, fill: asalMi(n) ? ASAL : BILESIK }));
+      const t = el('text', { x: cx, y: etiketY, class: 'katlama-sayi' });
+      t.textContent = n;
+      g.append(t);
+    };
+    for (let i = 0; i <= k; i++) nokta(i, bx(i), alt, alt + 16);
+    for (let i = 0; i < k; i++) nokta(2 * k - i, bx(i), ust, ust - 8);
+    const baslik = el('text', { x: bx(k) + 10, y: (ust + alt) / 2 + 4, class: 'katlama-baslik' });
+    baslik.textContent = `2k = ${2 * k}`;
+    g.append(baslik);
+
+    // tıklama alanı: tüm şekil (taşıma / seçme)
+    const vur = el('rect', { x: x - 8, y: ust - 20, width: k * KAT_ADIM + 16, height: KAT_YUKSEKLIK + 40, class: 'katlama-vurus' + (secim.has(s.id) ? ' secili' : '') });
+    vur.addEventListener('pointerdown', (e) => {
+      if (arac !== 'sec' || e.button !== 0) return;
+      e.stopPropagation();
+      tasimaBaslat(s.id, e);
+    });
+    g.append(vur);
+    // kıvrım tutamağı: sağa/sola sürükle → k artar/azalır
+    const tut = el('rect', { x: bx(k) - 6, y: ust, width: 12, height: KAT_YUKSEKLIK, class: 'katlama-tutamak' });
+    tut.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      const k0 = s.k;
+      surukle(tut, e, (dx) => {
+        const yeni = Math.max(1, k0 + Math.round(dx / KAT_ADIM));
+        if (yeni !== s.k) { s.k = yeni; sekilleriCiz(); }
+      });
+    });
+    g.append(tut);
+    return g;
+  }
+
+  function katlamaEkle() {
+    const cevap = prompt('k (2k çift sayı):', '10');
+    if (cevap === null) return;
+    const k = Math.floor(Number(cevap));
+    if (!(k >= 1)) return bildir('k pozitif bir tam sayı olmalı.');
+    const r = sayfa.getBoundingClientRect();
+    const p = sonFare || { x: r.left + r.width / 3, y: r.top + r.height / 3 };
+    const d = dunyaya(p.x, p.y);
+    const s = { id: id(), tur: 'katlama', k, x1: yasla(d.x), y1: yasla(d.y) };
+    katlamaBoyut(s);
+    sekiller().push(s);
+    secim.clear();
+    secim.add(s.id);
+    degisti();
+    secimGoster();
+  }
+
+  let sonFare = null;
+  sayfa.addEventListener('pointermove', (e) => { sonFare = { x: e.clientX, y: e.clientY }; });
+  sayfa.addEventListener('pointerleave', () => { sonFare = null; });
+
   function sekilEl(s) {
+    if (s.tur === 'katlama') return katlamaEl(s);
     const g = document.createElementNS(SVG, 'g');
     const yap = () => {
       if (s.tur === 'cizgi') {
@@ -104,7 +192,7 @@ export function cizimKur(api) {
     svg.replaceChildren();
     for (const s of sekiller()) svg.append(sekilEl(s));
     const tek = secim.size === 1 && sekiller().find((s) => secim.has(s.id));
-    if (tek && !grubu(tek.id)) svg.append(tutamaklar(tek));
+    if (tek && tek.tur !== 'katlama' && !grubu(tek.id)) svg.append(tutamaklar(tek));
     gruplariCiz();
   }
 
@@ -321,6 +409,7 @@ export function cizimKur(api) {
     const t = e.key.toLowerCase();
     const araclar = { v: 'sec', l: 'cizgi', o: 'daire', r: 'dikdortgen' };
     if (araclar[t] && !e.altKey) { e.preventDefault(); aracSec(araclar[t]); }
+    else if (t === 'm' && !e.altKey) { e.preventDefault(); katlamaEkle(); }
     else if (t === 'g') { e.preventDefault(); e.shiftKey ? grubuCoz() : grupla(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); seciliSil(); }
     else if (e.key === 'Escape') { aracSec('sec'); secimTemizle(); }
