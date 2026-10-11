@@ -322,3 +322,4 @@ body.boyutlaniyor .terminal-ekran { pointer-events: none; }
 .katlama-tutamak { fill: transparent; pointer-events: all; cursor: ew-resize; }
 .katlama-tutamak:hover { fill: rgba(45, 112, 179, 0.15); }
 .katlama-kivrim-asal { stroke: #2d70b3; stroke-width: 1.5; }
+.cember-kk { fill: none; stroke: #2d70b3; stroke-width: 2; opacity: 0.6; }

@@ -115,7 +115,66 @@ export function cizimKur(api) {
     return g;
   }
 
-  function katlamaEkle() {
+  // ---------- Goldbach çemberi ----------
+  // 0..2k çember üzerinde: k en üstte, i ile 2k−i dikey eksene göre simetrik (yatay kirişle karşılıklı).
+  // 0 ile 2k en altta, aralarında bir adımlık boşluk. Noktalar arası yay ~20 px.
+  function cemberYaricap(k) { return Math.max(40, ((2 * k + 1) * KAT_ADIM) / (2 * Math.PI)); }
+  function cemberBoyut(s, merkez) {
+    const R = cemberYaricap(s.k);
+    const m = merkez || { x: s.x1 + (s.x2 - s.x1) / 2, y: s.y1 + (s.y2 - s.y1) / 2 };
+    s.x1 = m.x - R; s.y1 = m.y - R; s.x2 = m.x + R; s.y2 = m.y + R;
+  }
+  function cemberEl(s) {
+    const { k } = s;
+    const R = cemberYaricap(k);
+    const cx = s.x1 + R, cy = s.y1 + R;
+    const aci = (n) => (2 * Math.PI * (n - k)) / (2 * k + 1); // üstten saat yönünde
+    const nx = (n, r = R) => cx + r * Math.sin(aci(n));
+    const ny = (n, r = R) => cy - r * Math.cos(aci(n));
+    const g = el('g', {});
+    for (let i = 0; i < k; i++) {
+      if (asalMi(i) && asalMi(2 * k - i)) g.append(el('line', { x1: nx(i), y1: ny(i), x2: nx(2 * k - i), y2: ny(2 * k - i), class: 'katlama-bag' }));
+    }
+    // 0'dan 2k'ya yay (alttaki boşluk açık kalır)
+    const yay = [];
+    for (let t = 0; t <= 2 * k * 8; t++) { const n = t / 8; yay.push(`${nx(n)},${ny(n)}`); }
+    g.append(el('polyline', { points: yay.join(' '), class: 'katlama-hat' }));
+    for (let n = 0; n <= 2 * k; n++) {
+      g.append(el('circle', { cx: nx(n), cy: ny(n), r: 4, fill: asalMi(n) ? ASAL : BILESIK }));
+      const t = el('text', { x: nx(n, R + 13), y: ny(n, R + 13) + 3, class: 'katlama-sayi' });
+      t.textContent = n;
+      g.append(t);
+    }
+    // k asalsa 2k = k + k: en üstteki noktaya halka
+    if (asalMi(k)) g.append(el('circle', { cx: nx(k), cy: ny(k), r: 8, class: 'cember-kk' }));
+    const baslik = el('text', { x: cx, y: cy + 4, class: 'katlama-baslik', 'text-anchor': 'middle' });
+    baslik.textContent = `2k = ${2 * k}`;
+    g.append(baslik);
+
+    const vur = el('circle', { cx, cy, r: R + 20, class: 'katlama-vurus' + (secim.has(s.id) ? ' secili' : '') });
+    vur.addEventListener('pointerdown', (e) => {
+      if (arac !== 'sec' || e.button !== 0) return;
+      e.stopPropagation();
+      tasimaBaslat(s.id, e);
+    });
+    g.append(vur);
+    // tepedeki tutamak: sağa/sola sürükle → k artar/azalır (merkez sabit)
+    const tut = el('rect', { x: nx(k) - 14, y: ny(k) - 22, width: 28, height: 30, class: 'katlama-tutamak' });
+    tut.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      e.stopPropagation();
+      const k0 = s.k, merkez = { x: cx, y: cy };
+      surukle(tut, e, (dx) => {
+        const yeni = Math.max(1, k0 + Math.round(dx / KAT_ADIM));
+        if (yeni !== s.k) { s.k = yeni; cemberBoyut(s, merkez); sekilleriCiz(); }
+      });
+    });
+    g.append(tut);
+    return g;
+  }
+
+  // M: katlama, O: çember
+  function katlamaEkle(tur = 'katlama') {
     const cevap = prompt('k (2k çift sayı):', '10');
     if (cevap === null) return;
     const k = Math.floor(Number(cevap));
@@ -123,8 +182,9 @@ export function cizimKur(api) {
     const r = sayfa.getBoundingClientRect();
     const p = sonFare || { x: r.left + r.width / 3, y: r.top + r.height / 3 };
     const d = dunyaya(p.x, p.y);
-    const s = { id: id(), tur: 'katlama', k, x1: yasla(d.x), y1: yasla(d.y) };
-    katlamaBoyut(s);
+    const s = { id: id(), tur, k, x1: yasla(d.x), y1: yasla(d.y) };
+    if (tur === 'cember') cemberBoyut(s, { x: yasla(d.x), y: yasla(d.y) });
+    else katlamaBoyut(s);
     sekiller().push(s);
     secim.clear();
     secim.add(s.id);
@@ -138,6 +198,7 @@ export function cizimKur(api) {
 
   function sekilEl(s) {
     if (s.tur === 'katlama') return katlamaEl(s);
+    if (s.tur === 'cember') return cemberEl(s);
     const g = document.createElementNS(SVG, 'g');
     const yap = () => {
       if (s.tur === 'cizgi') {
@@ -194,7 +255,7 @@ export function cizimKur(api) {
     svg.replaceChildren();
     for (const s of sekiller()) svg.append(sekilEl(s));
     const tek = secim.size === 1 && sekiller().find((s) => secim.has(s.id));
-    if (tek && tek.tur !== 'katlama' && !grubu(tek.id)) svg.append(tutamaklar(tek));
+    if (tek && tek.tur !== 'katlama' && tek.tur !== 'cember' && !grubu(tek.id)) svg.append(tutamaklar(tek));
     gruplariCiz();
   }
 
@@ -409,9 +470,10 @@ export function cizimKur(api) {
     if (e.metaKey || e.ctrlKey || e.repeat) return;
     if (e.target.closest?.('input, textarea, select, math-field, [contenteditable], .terminal-panel')) return;
     const t = e.key.toLowerCase();
-    const araclar = { v: 'sec', l: 'cizgi', o: 'daire', r: 'dikdortgen' };
+    const araclar = { v: 'sec', l: 'cizgi', e: 'daire', r: 'dikdortgen' };
     if (araclar[t] && !e.altKey) { e.preventDefault(); aracSec(araclar[t]); }
-    else if (t === 'm' && !e.altKey) { e.preventDefault(); katlamaEkle(); }
+    else if (t === 'm' && !e.altKey) { e.preventDefault(); katlamaEkle('katlama'); }
+    else if (t === 'o' && !e.altKey) { e.preventDefault(); katlamaEkle('cember'); }
     else if (t === 'g') { e.preventDefault(); e.shiftKey ? grubuCoz() : grupla(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); seciliSil(); }
     else if (e.key === 'Escape') { aracSec('sec'); secimTemizle(); }
