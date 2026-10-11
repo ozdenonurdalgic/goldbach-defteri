@@ -1,45 +1,12 @@
 {
  "baslik": "Goldbach",
- "surum": 17,
+ "surum": 24,
  "olusturuldu": "2026-10-11T12:15:30.797Z",
- "bloklar": [
-  {
-   "id": "n6079lk",
-   "tur": "metin",
-   "kutuphane": "mv3tn3kq6wesu",
-   "konum": {
-    "x": 440,
-    "y": 20,
-    "g": 640
-   }
-  },
-  {
-   "id": "s3p2n04",
-   "tur": "denklem",
-   "latex": "r(n)\\sim C_2\\prod_{p\\mid n,\\,p>2}\\frac{p-1}{p-2}\\cdot\\frac{n}{\\ln^2 n}",
-   "not": "sırasız sayım",
-   "konum": {
-    "x": 0,
-    "y": 200,
-    "g": 520
-   }
-  },
-  {
-   "id": "mv3ssu9ea5c14",
-   "tur": "denklem",
-   "latex": "",
-   "not": "",
-   "konum": {
-    "x": 0,
-    "y": 300,
-    "g": 520
-   }
-  }
- ],
- "guncellendi": "2026-10-11T12:56:09.565Z",
+ "bloklar": [],
+ "guncellendi": "2026-10-11T14:32:48.515Z",
  "gorunum": {
-  "x": 41,
-  "y": 19.23828125,
-  "z": 1
+  "x": 382.8306087068628,
+  "y": 299.000909696841,
+  "z": 0.7396151745952554
  }
 }

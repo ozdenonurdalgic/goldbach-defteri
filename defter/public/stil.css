@@ -296,7 +296,7 @@ body.boyutlaniyor .terminal-ekran { pointer-events: none; }
 
 /* çizim, seçim, gruplar */
 .sekil-katmani { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; z-index: 1000000; }
-.sekil { fill: none; stroke-width: 2; stroke-linecap: round; }
+.sekil { fill: none; stroke-linecap: round; }
 .sekil-vurus { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; cursor: move; }
 .sekil-tutamak { fill: #fff; stroke: #2d70b3; stroke-width: 2; pointer-events: all; cursor: crosshair; }
 .cizim-ortusu { position: absolute; inset: 0; z-index: 20; cursor: crosshair; }
@@ -308,3 +308,7 @@ body.boyutlaniyor .terminal-ekran { pointer-events: none; }
 .secim-kutusu { position: absolute; border: 1px solid var(--vurgu); background: rgba(45, 112, 179, 0.08); pointer-events: none; }
 .araclar { display: flex; gap: 2px; }
 .araclar button.etkin { border-color: var(--vurgu); color: var(--vurgu); background: rgba(45, 112, 179, 0.08); }
+.sekil-vurus.secili { stroke: rgba(45, 112, 179, 0.28); }
+.araclar .renk { width: 20px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.araclar .renk span { width: 12px; height: 12px; border-radius: 50%; }
+.araclar .ayrac { width: 1px; background: var(--cizgi); margin: 2px 4px; }

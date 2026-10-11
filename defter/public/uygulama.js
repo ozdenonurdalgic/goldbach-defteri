@@ -441,6 +441,54 @@ function kayitliEkle(k, nokta, bagli) {
   degisti();
 }
 
+// Seçili grubu kütüphaneye kaydet: üyeler grubun sol üst köşesine göre konumlanır.
+// Kütüphaneye bağlı bloklar bağ olarak, diğerleri içerikleriyle saklanır.
+function grubuKutuphaneyeEkle() {
+  const g = cizim.seciliGrup();
+  if (!g) return bildir('Önce bir grup seç (grup adına tıkla).');
+  const kutular = g.uyeler.map(cizim.kutu).filter(Boolean);
+  const x0 = Math.min(...kutular.map((k) => k.x0)), y0 = Math.min(...kutular.map((k) => k.y0));
+  const giris = {
+    id: yeniId(), ad: g.ad, tur: 'grup',
+    bloklar: defter.bloklar.filter((b) => g.uyeler.includes(b.id)).map((b) => {
+      const c = structuredClone(b);
+      c.konum = { ...c.konum, x: c.konum.x - x0, y: c.konum.y - y0 };
+      return c;
+    }),
+    sekiller: (defter.sekiller || []).filter((s) => g.uyeler.includes(s.id)).map((s) => ({
+      ...s, x1: s.x1 - x0, y1: s.y1 - y0, x2: s.x2 - x0, y2: s.y2 - y0,
+    })),
+  };
+  const eski = kutuphane.bloklar.find((k) => k.ad === g.ad);
+  if (eski) {
+    if (eski.tur !== 'grup') return alert(`Kütüphanede "${g.ad}" adlı bir blok var; grubu başka adla kaydet.`);
+    if (!confirm(`Kütüphanede "${g.ad}" grubu zaten var. Yeni haliyle değiştirilsin mi?`)) return;
+    giris.id = eski.id;
+    kutuphane.bloklar[kutuphane.bloklar.indexOf(eski)] = giris;
+  } else kutuphane.bloklar.push(giris);
+  kutuphaneDegisti();
+  bildir(`"${g.ad}" grubu kütüphaneye kaydedildi (K ile eklenebilir).`);
+}
+
+function grupEkle(k, nokta) {
+  const harita = {};
+  const yeniBloklar = k.bloklar.map((b) => {
+    const c = structuredClone(b);
+    c.id = harita[b.id] = yeniId();
+    c.konum = { ...c.konum, x: c.konum.x + nokta.x, y: c.konum.y + nokta.y };
+    return c;
+  });
+  const yeniSekiller = k.sekiller.map((s) => {
+    const id = (harita[s.id] = yeniId());
+    return { ...s, id, x1: s.x1 + nokta.x, y1: s.y1 + nokta.y, x2: s.x2 + nokta.x, y2: s.y2 + nokta.y };
+  });
+  defter.bloklar.push(...yeniBloklar);
+  (defter.sekiller ||= []).push(...yeniSekiller);
+  (defter.gruplar ||= []).push({ id: yeniId(), ad: k.ad, uyeler: Object.values(harita) });
+  ciz();
+  degisti();
+}
+
 // Ekleme menüsü: blok türleri + kütüphane. nokta dünya koordinatı, (ex, ey) ekran konumu
 function kanvasMenu(nokta, ex, ey, yalnizKutuphane = false) {
   menuKapat();
@@ -466,10 +514,15 @@ function kanvasMenu(nokta, ex, ey, yalnizKutuphane = false) {
     const { toplam } = kullanimSay(k.id);
     const sat = document.createElement('div');
     sat.className = 'kayitli-satir';
-    sat.innerHTML = `<span class="kayitli-ad"></span><span class="blok-tur">${BLOK_TURLERI[k.tur]?.ad || k.tur} · ${toplam} yerde</span>` +
-      '<button data-is="bagli" title="Aynı içerik; değişiklik her yerde geçerli">Orijinal</button>' +
-      '<button data-is="kopya" title="Bağımsız kopya">Kopya</button>' +
-      (toplam ? '' : '<button data-is="sil" title="Kütüphaneden sil (hiçbir yerde kullanılmıyor)">✕</button>');
+    const grup = k.tur === 'grup';
+    sat.innerHTML = grup
+      ? `<span class="kayitli-ad"></span><span class="blok-tur">Grup · ${k.bloklar.length + k.sekiller.length} öğe</span>` +
+        '<button data-is="kopya" title="Grubun kopyası (içindeki bağlı bloklar bağlı kalır)">Kopya</button>' +
+        '<button data-is="sil" title="Kütüphaneden sil">✕</button>'
+      : `<span class="kayitli-ad"></span><span class="blok-tur">${BLOK_TURLERI[k.tur]?.ad || k.tur} · ${toplam} yerde</span>` +
+        '<button data-is="bagli" title="Aynı içerik; değişiklik her yerde geçerli">Orijinal</button>' +
+        '<button data-is="kopya" title="Bağımsız kopya">Kopya</button>' +
+        (toplam ? '' : '<button data-is="sil" title="Kütüphaneden sil (hiçbir yerde kullanılmıyor)">✕</button>');
     sat.querySelector('.kayitli-ad').textContent = k.ad;
     sat.onclick = (e) => {
       const is = e.target.dataset.is;
@@ -478,7 +531,8 @@ function kanvasMenu(nokta, ex, ey, yalnizKutuphane = false) {
       if (is === 'sil') {
         kutuphane.bloklar = kutuphane.bloklar.filter((x) => x !== k);
         kutuphaneDegisti();
-      } else kayitliEkle(k, nokta, is === 'bagli');
+      } else if (grup) grupEkle(k, nokta);
+      else kayitliEkle(k, nokta, is === 'bagli');
     };
     m.append(sat);
   }
@@ -702,6 +756,7 @@ $('#blok-ekle').addEventListener('click', (e) => {
   e.stopPropagation();
 });
 $('#sigdir').addEventListener('click', sigdir);
+$('#kutuphaneye').addEventListener('click', grubuKutuphaneyeEkle);
 
 $('#yardim-dugme').addEventListener('click', () => $('#yardim').showModal());
 

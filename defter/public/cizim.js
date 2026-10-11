@@ -8,7 +8,8 @@
 
 const SVG = 'http://www.w3.org/2000/svg';
 const MUREKKEP = '#1d2330';
-const SECIM = '#2d70b3';
+export const RENKLER = ['#1d2330', '#c0392b', '#2d70b3', '#388c46', '#e67e22', '#6042a6'];
+export const KALINLIKLAR = [1, 2, 4];
 
 export function cizimKur(api) {
   const { sayfa, dunya, dunyaya, yasla, degisti, bildir, blokKap } = api;
@@ -16,6 +17,7 @@ export function cizimKur(api) {
 
   let arac = 'sec';
   const secim = new Set();
+  const stil = { renk: MUREKKEP, kalinlik: 2 }; // yeni şekillerin rengi ve kalınlığı
 
   const svg = document.createElementNS(SVG, 'svg');
   svg.classList.add('sekil-katmani');
@@ -65,9 +67,10 @@ export function cizimKur(api) {
     };
     const gor = yap();
     gor.setAttribute('class', 'sekil');
-    gor.setAttribute('stroke', secim.has(s.id) ? SECIM : MUREKKEP);
-    const vur = yap(); // geniş, görünmez tıklama alanı
-    vur.setAttribute('class', 'sekil-vurus');
+    gor.setAttribute('stroke', s.renk || MUREKKEP);
+    gor.setAttribute('stroke-width', s.kalinlik || 2);
+    const vur = yap(); // geniş tıklama alanı; seçiliyken mavi hale
+    vur.setAttribute('class', 'sekil-vurus' + (secim.has(s.id) ? ' secili' : ''));
     vur.addEventListener('pointerdown', (e) => {
       if (arac !== 'sec' || e.button !== 0) return;
       e.stopPropagation();
@@ -228,7 +231,7 @@ export function cizimKur(api) {
   ortu.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
     const p = dunyaya(e.clientX, e.clientY);
-    const s = { id: id(), tur: arac, x1: yapis(p.x, e), y1: yapis(p.y, e), x2: yapis(p.x, e), y2: yapis(p.y, e) };
+    const s = { id: id(), tur: arac, ...stil, x1: yapis(p.x, e), y1: yapis(p.y, e), x2: yapis(p.x, e), y2: yapis(p.y, e) };
     sekiller().push(s);
     surukle(ortu, e, (dx, dy, ev) => {
       let x2 = yapis(p.x + dx, ev), y2 = yapis(p.y + dy, ev);
@@ -255,6 +258,25 @@ export function cizimKur(api) {
     arac = a;
     ortu.hidden = a === 'sec';
     for (const d of document.querySelectorAll('[data-arac]')) d.classList.toggle('etkin', d.dataset.arac === a);
+  }
+
+  // ---------- renk ve kalınlık ----------
+
+  function stilUygula(deg) {
+    Object.assign(stil, deg);
+    let degisen = false;
+    for (const s of defter() ? sekiller() : []) if (secim.has(s.id)) { Object.assign(s, deg); degisen = true; }
+    if (degisen) { degisti(); sekilleriCiz(); }
+    for (const d of document.querySelectorAll('[data-renk]')) d.classList.toggle('etkin', d.dataset.renk === stil.renk);
+    for (const d of document.querySelectorAll('[data-kalinlik]')) d.classList.toggle('etkin', Number(d.dataset.kalinlik) === stil.kalinlik);
+  }
+  for (const d of document.querySelectorAll('[data-renk]')) d.addEventListener('click', () => stilUygula({ renk: d.dataset.renk }));
+  for (const d of document.querySelectorAll('[data-kalinlik]')) d.addEventListener('click', () => stilUygula({ kalinlik: Number(d.dataset.kalinlik) }));
+  stilUygula({});
+
+  // Seçim tam olarak bir grubun üyeleriyse o grup
+  function seciliGrup() {
+    return gruplar().find((g) => g.uyeler.length === secim.size && g.uyeler.every((u) => secim.has(u)));
   }
 
   // ---------- gruplama, silme ----------
@@ -315,6 +337,8 @@ export function cizimKur(api) {
       secimGoster();
     },
     gruplariCiz,
+    seciliGrup,
+    kutu,
     tasimaBaslat,
     secimKutusu,
     secimTemizle,
