@@ -132,7 +132,7 @@ export function cizimKur(api) {
       et.addEventListener('dblclick', (e) => {
         e.stopPropagation();
         const ad = prompt('Grup adı:', g.ad);
-        if (ad?.trim()) { g.ad = ad.trim(); degisti(); gruplariCiz(); }
+        if (ad?.trim()) { g.ad = ad.trim(); api.grupAdlandi(g); degisti(); gruplariCiz(); }
       });
       d.append(et);
       grupKatmani.append(d);
@@ -286,7 +286,9 @@ export function cizimKur(api) {
     const ad = prompt('Grup adı:');
     if (!ad?.trim()) return;
     for (const g of gruplar()) g.uyeler = g.uyeler.filter((u) => !secim.has(u));
-    gruplar().push({ id: id(), ad: ad.trim(), uyeler: [...secim] });
+    const g = { id: id(), ad: ad.trim(), uyeler: [...secim] };
+    gruplar().push(g);
+    api.grupAdlandi(g); // kütüphaneye kaydet
     degisti();
     secimGoster();
   }
@@ -325,6 +327,20 @@ export function cizimKur(api) {
   });
 
   for (const d of document.querySelectorAll('[data-arac]')) d.addEventListener('click', () => aracSec(d.dataset.arac));
+
+  // Araç çubuğunu aç/kapat; durum defter/ayarlar.json'da (diğer ayarlarla birleştirerek yazılır)
+  const acDugme = document.getElementById('araclar-ac');
+  const icerik = document.querySelector('.araclar-icerik');
+  const cubukGoster = (acik) => { icerik.hidden = !acik; acDugme.textContent = acik ? 'Çizim ▾' : 'Çizim ▸'; };
+  fetch('/api/ayarlar').then((y) => y.json()).then((a) => cubukGoster(!!a.cizimCubugu)).catch(() => {});
+  acDugme.addEventListener('click', async () => {
+    const acik = icerik.hidden;
+    cubukGoster(acik);
+    try {
+      const a = await (await fetch('/api/ayarlar')).json();
+      await fetch('/api/ayarlar', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...a, cizimCubugu: acik }) });
+    } catch {}
+  });
   document.getElementById('grupla')?.addEventListener('click', grupla);
   aracSec('sec');
 

@@ -58,6 +58,7 @@ async function kaydet() {
   if (kaydediliyor) { tekrarKaydet = true; return; }
   kaydediliyor = true;
   kirli = false;
+  try { gruplariSenkronla(); } catch (e) { console.warn('grup senkronu', e); }
   durumGoster('kaydediliyor…');
   const d = defter; // kayıt sürerken başka deftere geçilirse yanıt doğru deftere yazılsın
   try {
@@ -441,15 +442,14 @@ function kayitliEkle(k, nokta, bagli) {
   degisti();
 }
 
-// Seçili grubu kütüphaneye kaydet: üyeler grubun sol üst köşesine göre konumlanır.
+// Grubun kütüphanedeki hali: üyeler grubun sol üst köşesine göre konumlanır.
 // Kütüphaneye bağlı bloklar bağ olarak, diğerleri içerikleriyle saklanır.
-function grubuKutuphaneyeEkle() {
-  const g = cizim.seciliGrup();
-  if (!g) return bildir('Önce bir grup seç (grup adına tıkla).');
+function grupGorunumu(g) {
   const kutular = g.uyeler.map(cizim.kutu).filter(Boolean);
+  if (!kutular.length) return null;
   const x0 = Math.min(...kutular.map((k) => k.x0)), y0 = Math.min(...kutular.map((k) => k.y0));
-  const giris = {
-    id: yeniId(), ad: g.ad, tur: 'grup',
+  return {
+    ad: g.ad, tur: 'grup',
     bloklar: defter.bloklar.filter((b) => g.uyeler.includes(b.id)).map((b) => {
       const c = structuredClone(b);
       c.konum = { ...c.konum, x: c.konum.x - x0, y: c.konum.y - y0 };
@@ -459,15 +459,49 @@ function grubuKutuphaneyeEkle() {
       ...s, x1: s.x1 - x0, y1: s.y1 - y0, x2: s.x2 - x0, y2: s.y2 - y0,
     })),
   };
-  const eski = kutuphane.bloklar.find((k) => k.ad === g.ad);
-  if (eski) {
-    if (eski.tur !== 'grup') return alert(`Kütüphanede "${g.ad}" adlı bir blok var; grubu başka adla kaydet.`);
-    if (!confirm(`Kütüphanede "${g.ad}" grubu zaten var. Yeni haliyle değiştirilsin mi?`)) return;
-    giris.id = eski.id;
-    kutuphane.bloklar[kutuphane.bloklar.indexOf(eski)] = giris;
-  } else kutuphane.bloklar.push(giris);
+}
+
+// Grubu kütüphaneye yaz (yoksa ekle, varsa güncelle) ve grubu o kayda bağla
+function grupKaydet(g) {
+  const gor = grupGorunumu(g);
+  if (!gor) return;
+  let giris = g.kutuphane && kutBlok(g.kutuphane);
+  const ayniAd = kutuphane.bloklar.find((k) => k.ad === g.ad && k !== giris);
+  if (ayniAd) {
+    if (ayniAd.tur !== 'grup') return bildir(`Kütüphanede "${g.ad}" adlı bir blok var; grup kütüphaneye eklenmedi. Başka ad ver (grup adına çift tıkla).`);
+    if (!confirm(`Kütüphanede "${g.ad}" grubu zaten var. Bu grupla değiştirilsin mi?`)) return;
+    if (giris) kutuphane.bloklar = kutuphane.bloklar.filter((k) => k !== giris);
+    giris = ayniAd;
+  }
+  if (giris) Object.assign(giris, gor);
+  else { giris = { id: yeniId(), ...gor }; kutuphane.bloklar.push(giris); }
+  g.kutuphane = giris.id;
   kutuphaneDegisti();
-  bildir(`"${g.ad}" grubu kütüphaneye kaydedildi (K ile eklenebilir).`);
+  bildir(`"${g.ad}" grubu kütüphanede (K ile eklenebilir).`);
+}
+
+function grubuKutuphaneyeEkle() {
+  const g = cizim.seciliGrup();
+  if (!g) return bildir('Önce bir grup seç (grup adına tıkla).');
+  grupKaydet(g);
+  degisti();
+}
+
+// Kütüphaneye bağlı grupların kütüphanedeki halini güncel tut (her kayıttan önce)
+function gruplariSenkronla() {
+  let degisen = false;
+  for (const g of defter?.gruplar || []) {
+    if (!g.kutuphane) continue;
+    const giris = kutBlok(g.kutuphane);
+    if (!giris) { delete g.kutuphane; continue; } // kütüphaneden silinmiş
+    const gor = grupGorunumu(g);
+    if (!gor) continue;
+    if (JSON.stringify({ ad: giris.ad, tur: giris.tur, bloklar: giris.bloklar, sekiller: giris.sekiller }) !== JSON.stringify(gor)) {
+      Object.assign(giris, gor);
+      degisen = true;
+    }
+  }
+  if (degisen) kutuphaneDegisti();
 }
 
 function grupEkle(k, nokta) {
@@ -713,6 +747,14 @@ async function yukle(ad) {
   gorunum = { x: 40, y: 20, z: 1, ...defter.gorunum };
   gorunumUygula(false);
   ciz();
+  // Daha önce adlandırılıp kütüphaneye girmemiş gruplar (aynı adla kayıt yoksa) kütüphaneye
+  let eklendi = false;
+  for (const g of defter.gruplar || []) {
+    if (g.kutuphane || kutuphane.bloklar.some((k) => k.ad === g.ad)) continue;
+    grupKaydet(g);
+    eklendi = true;
+  }
+  if (eklendi) degisti();
 }
 
 $('#baslik').addEventListener('input', (e) => {
@@ -766,6 +808,7 @@ const cizim = cizimKur({
   sayfa, dunya, dunyaya, yasla, degisti, bildir,
   blokKap: (id) => govdeler.get(id)?.kap,
   yenidenCiz: () => ciz(),
+  grupAdlandi: grupKaydet,
 });
 
 yukle(decodeURIComponent(location.hash.slice(1)) || 'goldbach').catch((e) => {

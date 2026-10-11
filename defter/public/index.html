@@ -25,12 +25,14 @@
     <button id="sigdir" title="Tüm blokları göster">⤢</button>
     <span id="yakinlik" class="yakinlik">100%</span>
     <span class="araclar">
+      <button id="araclar-ac" title="Çizim araçlarını aç/kapat">Çizim ▸</button>
+      <span class="araclar-icerik" hidden>
       <button data-arac="sec" title="Seç / taşı (V)">↖</button>
       <button data-arac="cizgi" title="Çizgi (L)">╱</button>
       <button data-arac="daire" title="Daire (O)">◯</button>
       <button data-arac="dikdortgen" title="Dikdörtgen (R)">▭</button>
       <button id="grupla" title="Seçilenleri grupla (G) · grubu çöz: Shift+G">Grupla</button>
-      <button id="kutuphaneye" title="Seçili grubu kütüphaneye ekle">→ Kütüphane</button>
+      <button id="kutuphaneye" title="Seçili grubu kütüphaneye kaydet (kopyalardan eklenen gruplar için)">→ Kütüphane</button>
       <span class="ayrac"></span>
       <button class="renk" data-renk="#1d2330" title="Renk"><span style="background:#1d2330"></span></button>
       <button class="renk" data-renk="#c0392b" title="Renk"><span style="background:#c0392b"></span></button>
@@ -42,6 +44,7 @@
       <button data-kalinlik="1" title="Kalınlık 1">—</button>
       <button data-kalinlik="2" title="Kalınlık 2">━</button>
       <button data-kalinlik="4" title="Kalınlık 4">▬</button>
+      </span>
     </span>
     <button id="tumunu-calistir" title="Tüm kod bloklarını sırayla çalıştır">▶ Tümünü çalıştır</button>
     <button id="terminal-dugme" title="Terminali aç/kapat (Ctrl+`)">Terminal</button>
@@ -65,7 +68,7 @@
     <h3>Kanvas</h3>
     <p>Boş yere çift tıkla, <b>+ Blok</b> ya da <kbd>B</kbd>; kütüphaneden eklemek için <kbd>K</kbd> (imlecin olduğu yere). Bloğu üst çubuğundan sürükle, sağ alt köşesinden genişlet. Boşluğu sürükle ya da iki parmakla kaydır; <kbd>⌘</kbd>/<kbd>Ctrl</kbd>+tekerlek ya da sıkıştırma ile yakınlaştır. <b>⤢</b> tüm blokları gösterir.</p>
     <h3>Çizim ve gruplar</h3>
-    <p><kbd>L</kbd> çizgi, <kbd>O</kbd> daire, <kbd>R</kbd> dikdörtgen, <kbd>V</kbd> seç (ya da <kbd>Esc</kbd>). Uçlar karelere yapışır; <kbd>Alt</kbd> yapışmayı kapatır, <kbd>Shift</kbd> 45° / eşit kenar yapar. Seçili şeklin uçlarını sürükleyerek değiştir. <kbd>Shift</kbd>+tık ya da boşlukta <kbd>Shift</kbd>+sürükle ile çoklu seç; <kbd>G</kbd> grupla ve adlandır, <kbd>Shift</kbd>+<kbd>G</kbd> çöz. Grup adını sürükleyerek grubu taşı, çift tıklayarak yeniden adlandır. <kbd>Delete</kbd> seçilenleri siler. Renk ve kalınlık düğmeleri seçili şekillere ve yeni çizilenlere uygulanır. Bir grubu seçip <b>→ Kütüphane</b> ile kaydedersen <kbd>K</kbd> menüsünden başka defterlere kopyası eklenebilir (gruptaki bağlı bloklar bağlı kalır).</p>
+    <p><kbd>L</kbd> çizgi, <kbd>O</kbd> daire, <kbd>R</kbd> dikdörtgen, <kbd>V</kbd> seç (ya da <kbd>Esc</kbd>). Uçlar karelere yapışır; <kbd>Alt</kbd> yapışmayı kapatır, <kbd>Shift</kbd> 45° / eşit kenar yapar. Seçili şeklin uçlarını sürükleyerek değiştir. <kbd>Shift</kbd>+tık ya da boşlukta <kbd>Shift</kbd>+sürükle ile çoklu seç; <kbd>G</kbd> grupla ve adlandır, <kbd>Shift</kbd>+<kbd>G</kbd> çöz. Grup adını sürükleyerek grubu taşı, çift tıklayarak yeniden adlandır. <kbd>Delete</kbd> seçilenleri siler. Renk ve kalınlık düğmeleri seçili şekillere ve yeni çizilenlere uygulanır. Adlandırılan grup otomatik olarak kütüphaneye girer ve değiştikçe kütüphanedeki hali güncellenir; <kbd>K</kbd> menüsünden başka defterlere kopyası eklenebilir (gruptaki bağlı bloklar bağlı kalır). Kütüphaneden eklenen kopya bağımsızdır; onu da kaydetmek için seçip <b>→ Kütüphane</b>. Araç çubuğu <b>Çizim</b> düğmesiyle açılıp kapanır.</p>
     <h3>Bloklar</h3>
     <ul>
       <li><b>Metin</b>: Markdown. Formül için <code>$a^2$</code> ya da <code>$$\sum_p \frac1p$$</code>. Tıklayınca düzenlenir, dışarı tıklayınca işlenir.</li>

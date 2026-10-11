@@ -312,3 +312,4 @@ body.boyutlaniyor .terminal-ekran { pointer-events: none; }
 .araclar .renk { width: 20px; padding: 0; display: flex; align-items: center; justify-content: center; }
 .araclar .renk span { width: 12px; height: 12px; border-radius: 50%; }
 .araclar .ayrac { width: 1px; background: var(--cizgi); margin: 2px 4px; }
+.araclar-icerik { display: flex; gap: 2px; }
