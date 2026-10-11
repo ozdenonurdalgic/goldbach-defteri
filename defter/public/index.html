@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Goldbach Defteri</title>
+  <link rel="stylesheet" href="/vendor/katex/katex.min.css">
+  <meta name="anahtar" content="%%ANAHTAR%%">
+  <link rel="stylesheet" href="/vendor/xterm/xterm.css">
+  <link rel="stylesheet" href="/stil.css">
+  <script src="/vendor/katex/katex.min.js"></script>
+  <script src="/vendor/marked.js"></script>
+  <script src="/vendor/math.js"></script>
+  <script src="/vendor/mathlive/mathlive.min.js"></script>
+  <script src="/vendor/xterm/xterm.js"></script>
+  <script src="/vendor/xterm/addon-fit.js"></script>
+</head>
+<body>
+  <header class="ust">
+    <select id="defter-sec" title="Defter"></select>
+    <button id="yeni-defter" title="Yeni defter">+ Defter</button>
+    <input id="baslik" class="baslik" spellcheck="false">
+    <span class="bosluk"></span>
+    <button id="tumunu-calistir" title="Tüm kod bloklarını sırayla çalıştır">▶ Tümünü çalıştır</button>
+    <button id="terminal-dugme" title="Terminali aç/kapat (Ctrl+`)">Terminal</button>
+    <button id="yardim-dugme">?</button>
+    <span id="kayit-durumu" class="kayit">yükleniyor…</span>
+  </header>
+
+  <div id="hata-seridi" class="hata-seridi" hidden></div>
+
+  <main id="sayfa" class="sayfa"></main>
+
+  <div id="bildirim" class="bildirim" hidden></div>
+
+  <section id="terminal" class="terminal-panel">
+    <div id="terminal-tutamak" class="terminal-tutamak" title="Sürükleyerek boyutlandır"></div>
+    <div id="terminal-ekran" class="terminal-ekran"></div>
+  </section>
+
+  <dialog id="yardim">
+    <h2>Kısa yardım</h2>
+    <h3>Bloklar</h3>
+    <ul>
+      <li><b>Metin</b>: Markdown. Formül için <code>$a^2$</code> ya da <code>$$\sum_p \frac1p$$</code>. Tıklayınca düzenlenir, dışarı tıklayınca işlenir.</li>
+      <li><b>Denklem</b>: görsel editör. <code>/</code> kesir, <code>^</code> üs, <code>_</code> alt indis, <code>sum</code> ∑, <code>prod</code> ∏, <code>sqrt</code> √, <code>pi</code> π, <code>&gt;=</code> ≥, <code>in</code> ∈. Tab ile kutular arasında gezilir.</li>
+      <li><b>Grafik</b>: her satıra bir ifade. <code>y = x/ln(x)</code>, <code>sin(x)</code>, <code>x^2 + y^2 = 4</code>, <code>x = 3</code>, <code>(2, 5)</code>, <code>f(x) = x^2</code>. Tanımsız harfler (<code>a</code>, <code>k</code>…) otomatik kaydırıcı olur. Ek fonksiyonlar: <code>asal(n)</code>, <code>primepi(x)</code>, <code>goldbach(n)</code>, <code>hl(n)</code>, <code>hltaban(x)</code>, <code>ln(x)</code>.</li>
+      <li><b>Kod</b>: JavaScript, arka planda çalışır. <kbd>⌘</kbd>+<kbd>Enter</kbd> çalıştırır.</li>
+    </ul>
+    <h3>Kod bloğunda hazır olanlar</h3>
+    <ul>
+      <li><code>yaz(...)</code>, <code>tablo(satirlar)</code>, <code>ciz(veri, {ad, tur:'nokta'|'cizgi', fonksiyonlar:['x/ln(x)^2']})</code></li>
+      <li><code>elek(N)</code>, <code>asallar(N)</code>, <code>asalMi(n)</code>, <code>asalSayisi(x)</code></li>
+      <li><code>r(n)</code> sırasız çift sayısı (<code>r(100) = 6</code>), <code>r(n, {sirali:true})</code>, <code>ciftler(n)</code></li>
+      <li><code>kuyrukluYildiz(N)</code> → <code>{x, y}</code>, <code>hardyLittlewood(n, {integral:true})</code>, <code>tekilSeriCarpani(n)</code>, <code>C2</code></li>
+      <li>Bloklar arası değer paylaşmak için: <code>ortak.ad = deger</code></li>
+    </ul>
+    <h3>Terminal</h3>
+    <p>Alttaki panel <code>~/mat</code> klasöründe gerçek bir kabuktur; <code>claude</code> yazıp kullanabilirsin. Sayfa yenilense de kabuk sürer. <kbd>Ctrl</kbd>+<kbd>`</kbd> aç/kapat; üst kenarından sürükleyerek boyutlandır.</p>
+    <h3>Kayıt</h3>
+    <p>Her değişiklik ~1 sn sonra <code>defter/defterler/</code> klasörüne yazılır (<kbd>⌘</kbd>+<kbd>S</kbd> hemen yazar). Eski sürümler <code>defter/yedek/</code> klasöründe. Tarayıcıda hiçbir şey saklanmaz.</p>
+    <form method="dialog"><button>Kapat</button></form>
+  </dialog>
+
+  <script type="module" src="/uygulama.js"></script>
+  <script type="module" src="/terminal.js"></script>
+</body>
+</html>
