@@ -1,12 +1,12 @@
 {
  "baslik": "Goldbach",
- "surum": 3,
+ "surum": 7,
  "olusturuldu": "2026-10-11T12:15:30.797Z",
  "bloklar": [
   {
    "id": "n6079lk",
    "tur": "metin",
-   "metin": "# Goldbach sanısı\n\nHer çift $n > 2$ iki asalın toplamıdır: $n = p + q$.\n\n$r(n)$: sırasız yazılış sayısı ($p \\le q$). Hardy–Littlewood tahmini:"
+   "kutuphane": "mv3tn3kq6wesu"
   },
   {
    "id": "s3p2n04",
@@ -20068,10 +20068,10 @@
     }
    },
    "pencere": {
-    "xmin": 0,
-    "xmax": 2000,
-    "ymin": 0,
-    "ymax": 80
+    "xmin": -1018.5933965153682,
+    "xmax": 3350.900462045205,
+    "ymin": -85.0523585020164,
+    "ymax": 89.72739584040656
    }
   },
   {
@@ -20081,5 +20081,5 @@
    "not": ""
   }
  ],
- "guncellendi": "2026-10-11T12:27:16.755Z"
+ "guncellendi": "2026-10-11T12:50:59.874Z"
 }
