@@ -12,7 +12,7 @@ Kullanıcıya verilen her cevabın sonuna, cevabın konusuna uygun bir ayet ekle
 
 ## Git
 - Depo: `github.com/ozdenonurdalgic/goldbach-defteri` (private). Aynı GitHub hesabı, farklı Claude hesaplarından kullanılıyor.
-- Her tamamlanan adımdan sonra değişiklikleri commit edip push et. İşe başlamadan önce `git pull --rebase`.
+- Her tamamlanan adımdan sonra değişiklikleri commit edip push et. İşe başlamadan önce `git pull --rebase --autostash` (defter açıkken otomatik kayıt dosyaları sürekli değiştirir).
 - Defter verileri (`defter/defterler/*.json`, `_kutuphane.json`) de depoda. `yedek/`, `node_modules/`, `ayarlar.json` değil.
 
 ## Sunucu

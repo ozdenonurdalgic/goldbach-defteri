@@ -131,9 +131,12 @@ function bildir(metin, eylem) {
 
 // ---------- bloklar ----------
 
-function blokEkle(tur, konum, odakla = true) {
-  const b = { id: yeniId(), tur, ...BLOK_TURLERI[tur].bos() };
-  defter.bloklar.splice(konum, 0, b);
+const VARSAYILAN_G = { metin: 640, denklem: 520, grafik: 780, kod: 700 };
+const YERLESIM = new Set(['id', 'tur', 'konum']); // kütüphaneye gitmeyen, bloğun kendine ait alanlar
+
+function blokEkle(tur, nokta, odakla = true) {
+  const b = { id: yeniId(), tur, konum: { x: nokta.x, y: nokta.y, g: VARSAYILAN_G[tur] }, ...BLOK_TURLERI[tur].bos() };
+  defter.bloklar.push(b);
   ciz();
   degisti();
   if (odakla) requestAnimationFrame(() => canliBloklar.get(b.id)?.odakla?.());
@@ -150,30 +153,117 @@ function blokSil(i) {
   });
 }
 
-function blokTasi(i, yon) {
-  const j = i + yon;
-  if (j < 0 || j >= defter.bloklar.length) return;
-  const b = defter.bloklar;
-  [b[i], b[j]] = [b[j], b[i]];
-  ciz();
-  degisti();
+// ---------- kanvas: kaydır, yakınlaştır, sürükle ----------
+
+const KARE = 20;
+const yasla = (v) => Math.round(v / KARE) * KARE;
+const dunya = document.createElement('div');
+dunya.className = 'dunya';
+let gorunum = { x: 40, y: 20, z: 1 }; // ekran = dünya · z + (x, y)
+let gorunumZaman;
+let enUst = 1;
+
+function gorunumUygula(kaydet_ = true) {
+  dunya.style.transform = `translate(${gorunum.x}px, ${gorunum.y}px) scale(${gorunum.z})`;
+  const k = KARE * gorunum.z;
+  sayfa.style.backgroundSize = `${k}px ${k}px`;
+  sayfa.style.backgroundPosition = `${gorunum.x}px ${gorunum.y}px`;
+  $('#yakinlik').textContent = Math.round(gorunum.z * 100) + '%';
+  if (kaydet_ && defter) {
+    clearTimeout(gorunumZaman);
+    gorunumZaman = setTimeout(() => { defter.gorunum = { ...gorunum }; degisti(); }, 1500);
+  }
 }
 
-function ekleCubugu(konum) {
-  const d = document.createElement('div');
-  d.className = 'ekle';
-  for (const [tur, t] of Object.entries(BLOK_TURLERI)) {
-    const btn = document.createElement('button');
-    btn.textContent = '+ ' + t.ad;
-    btn.onclick = () => blokEkle(tur, konum);
-    d.append(btn);
-  }
-  const k = document.createElement('button');
-  k.textContent = '+ Kayıtlı';
-  k.onclick = () => kayitliMenu(k, konum);
-  d.append(k);
-  return d;
+// ekran koordinatı → dünya koordinatı
+function dunyaya(ex, ey) {
+  const r = sayfa.getBoundingClientRect();
+  return { x: (ex - r.left - gorunum.x) / gorunum.z, y: (ey - r.top - gorunum.y) / gorunum.z };
 }
+
+function yakinlastir(k, ex, ey) {
+  const r = sayfa.getBoundingClientRect();
+  const z = Math.min(3, Math.max(0.2, gorunum.z * k));
+  const mx = ex - r.left, my = ey - r.top;
+  gorunum.x = mx - ((mx - gorunum.x) * z) / gorunum.z;
+  gorunum.y = my - ((my - gorunum.y) * z) / gorunum.z;
+  gorunum.z = z;
+  gorunumUygula();
+}
+
+function sigdir() {
+  if (!defter.bloklar.length) { gorunum = { x: 40, y: 20, z: 1 }; return gorunumUygula(); }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const { b, kap } of govdeler.values()) {
+    x0 = Math.min(x0, b.konum.x); y0 = Math.min(y0, b.konum.y);
+    x1 = Math.max(x1, b.konum.x + kap.offsetWidth); y1 = Math.max(y1, b.konum.y + kap.offsetHeight);
+  }
+  const r = sayfa.getBoundingClientRect();
+  const z = Math.min(1, (r.width - 80) / (x1 - x0), (r.height - 80) / (y1 - y0));
+  gorunum = { z, x: 40 - x0 * z, y: 40 - y0 * z };
+  gorunumUygula();
+}
+
+// boşluğu sürükle = kaydır
+sayfa.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || (e.target !== sayfa && e.target !== dunya)) return;
+  menuKapat();
+  try { sayfa.setPointerCapture(e.pointerId); } catch {}
+  sayfa.classList.add('kaydiriliyor');
+  const bas = { x: e.clientX, y: e.clientY, gx: gorunum.x, gy: gorunum.y };
+  const hareket = (ev) => {
+    gorunum.x = bas.gx + ev.clientX - bas.x;
+    gorunum.y = bas.gy + ev.clientY - bas.y;
+    gorunumUygula();
+  };
+  const birak = () => {
+    sayfa.classList.remove('kaydiriliyor');
+    sayfa.removeEventListener('pointermove', hareket);
+    sayfa.removeEventListener('pointerup', birak);
+  };
+  sayfa.addEventListener('pointermove', hareket);
+  sayfa.addEventListener('pointerup', birak);
+});
+
+// tekerlek / iki parmak = kaydır; ⌘/Ctrl + tekerlek ya da sıkıştırma = yakınlaştır
+sayfa.addEventListener('wheel', (e) => {
+  if (e.defaultPrevented) return; // grafik kendi içinde yakınlaştırdı
+  const yakin = e.ctrlKey || e.metaKey;
+  if (!yakin && e.target.closest('.kod-cikti, .ifadeler, textarea, .kanvas-menu')) return; // iç kaydırma
+  e.preventDefault();
+  if (yakin) yakinlastir(Math.min(1.25, Math.max(0.8, Math.exp(-e.deltaY * 0.01))), e.clientX, e.clientY);
+  else { gorunum.x -= e.deltaX; gorunum.y -= e.deltaY; gorunumUygula(); }
+}, { passive: false });
+
+// boş yere çift tık = o noktaya blok ekle
+sayfa.addEventListener('dblclick', (e) => {
+  if (e.target !== sayfa && e.target !== dunya) return;
+  kanvasMenu(dunyaya(e.clientX, e.clientY), e.clientX, e.clientY);
+});
+
+// sürükle-bırak yardımcısı: fark (dünya biriminde) ile çağırır, bırakınca kaydeder
+function surukle(el, e, hareketFn) {
+  e.preventDefault();
+  try { el.setPointerCapture(e.pointerId); } catch {}
+  const bas = { x: e.clientX, y: e.clientY };
+  let oynadi = false;
+  const hareket = (ev) => {
+    oynadi = true;
+    hareketFn((ev.clientX - bas.x) / gorunum.z, (ev.clientY - bas.y) / gorunum.z);
+  };
+  const birak = () => {
+    el.removeEventListener('pointermove', hareket);
+    el.removeEventListener('pointerup', birak);
+    el.removeEventListener('pointercancel', birak);
+    if (oynadi) degisti();
+  };
+  el.addEventListener('pointermove', hareket);
+  el.addEventListener('pointerup', birak);
+  el.addEventListener('pointercancel', birak);
+}
+
+function menuKapat() { document.querySelector('.kanvas-menu')?.remove(); }
+window.addEventListener('keydown', (e) => { if (e.key === 'Escape') menuKapat(); });
 
 // ---------- kütüphane: adlandırılmış bloklar, tüm defterlerde ortak ----------
 // Kütüphane defterler/_kutuphane.json içinde. Defterdeki bağlı blok: { id, tur, kutuphane: kütüphaneId }
@@ -257,13 +347,13 @@ function eskiBaglariTasi() {
   const harita = {};
   for (const b of defter.bloklar) {
     if (!b.ad || b.kaynak || b.kutuphane) continue;
-    const { id, ad, ...icerik } = b;
+    const { id, ad, konum, ...icerik } = b;
     let adi = ad;
     while (kutuphane.bloklar.some((k) => k.ad === adi)) adi += '*';
     const k = { ...icerik, id: yeniId(), ad: adi };
     kutuphane.bloklar.push(k);
     harita[id] = k.id;
-    for (const anahtar of Object.keys(b)) if (anahtar !== 'id' && anahtar !== 'tur') delete b[anahtar];
+    for (const anahtar of Object.keys(b)) if (!YERLESIM.has(anahtar)) delete b[anahtar];
     b.kutuphane = k.id;
     degisti_ = true;
   }
@@ -302,10 +392,10 @@ function blokAdlandir(b) {
     if (kutuphane.bloklar.some((x) => x !== k && x.ad === temiz)) return alert(`"${temiz}" adı kütüphanede zaten var.`);
     if (k) k.ad = temiz;
     else {
-      const { id, ...icerik } = b;
+      const { id, konum, ...icerik } = b;
       const yeni = { ...structuredClone(icerik), id: yeniId(), ad: temiz };
       kutuphane.bloklar.push(yeni);
-      for (const anahtar of Object.keys(b)) if (anahtar !== 'id' && anahtar !== 'tur') delete b[anahtar];
+      for (const anahtar of Object.keys(b)) if (!YERLESIM.has(anahtar)) delete b[anahtar];
       b.kutuphane = yeni.id;
     }
     kutuphaneDegisti();
@@ -315,23 +405,38 @@ function blokAdlandir(b) {
 }
 
 // bagli: kütüphanedeki bloğa bağlı; değilse bağımsız kopya
-function kayitliEkle(k, konum, bagli) {
+function kayitliEkle(k, nokta, bagli) {
+  const konum = { x: nokta.x, y: nokta.y, g: VARSAYILAN_G[k.tur] };
   let b;
-  if (bagli) b = { id: yeniId(), tur: k.tur, kutuphane: k.id };
+  if (bagli) b = { id: yeniId(), tur: k.tur, kutuphane: k.id, konum };
   else {
     const { ad, ...icerik } = structuredClone(k);
-    b = { ...icerik, id: yeniId() };
+    b = { ...icerik, id: yeniId(), konum };
   }
-  defter.bloklar.splice(konum, 0, b);
+  defter.bloklar.push(b);
   ciz();
   degisti();
 }
 
-function kayitliMenu(dugme, konum) {
-  document.querySelector('.kayitli-menu')?.remove();
+// Ekleme menüsü: blok türleri + kütüphane. nokta dünya koordinatı, (ex, ey) ekran konumu
+function kanvasMenu(nokta, ex, ey) {
+  menuKapat();
+  nokta = { x: yasla(nokta.x), y: yasla(nokta.y) };
   const m = document.createElement('div');
-  m.className = 'kayitli-menu';
-  if (!kutuphane.bloklar.length) m.textContent = 'Kütüphane boş. Bir bloğun solundaki ✎ ile ad ver.';
+  m.className = 'kanvas-menu';
+  const turler = document.createElement('div');
+  turler.className = 'turler';
+  for (const [tur, t] of Object.entries(BLOK_TURLERI)) {
+    const btn = document.createElement('button');
+    btn.textContent = '+ ' + t.ad;
+    btn.onclick = () => { menuKapat(); blokEkle(tur, nokta); };
+    turler.append(btn);
+  }
+  m.append(turler);
+  const bas = document.createElement('div');
+  bas.className = 'baslik-k';
+  bas.textContent = kutuphane.bloklar.length ? 'Kütüphane' : 'Kütüphane boş — bir bloğa ✎ ile ad ver.';
+  m.append(bas);
   for (const k of [...kutuphane.bloklar].sort((a, b) => a.ad.localeCompare(b.ad, 'tr'))) {
     const { toplam } = kullanimSay(k.id);
     const sat = document.createElement('div');
@@ -344,22 +449,22 @@ function kayitliMenu(dugme, konum) {
     sat.onclick = (e) => {
       const is = e.target.dataset.is;
       if (!is) return;
-      m.remove();
+      menuKapat();
       if (is === 'sil') {
         kutuphane.bloklar = kutuphane.bloklar.filter((x) => x !== k);
         kutuphaneDegisti();
-      } else kayitliEkle(k, konum, is === 'bagli');
+      } else kayitliEkle(k, nokta, is === 'bagli');
     };
     m.append(sat);
   }
-  dugme.after(m);
-  setTimeout(() => document.addEventListener('click', function kapat(e) {
-    if (!m.contains(e.target)) { m.remove(); document.removeEventListener('click', kapat); }
-  }));
+  const r = sayfa.getBoundingClientRect();
+  m.style.left = Math.max(4, Math.min(ex - r.left, r.width - 300)) + 'px';
+  m.style.top = Math.max(4, Math.min(ey - r.top, r.height - 200)) + 'px';
+  sayfa.append(m);
 }
 
 // Bağlı bloklardan biri değişince bu sayfadaki diğer görünümleri yeniden kur
-const govdeler = new Map(); // görünen blok id → { govde, b }
+const govdeler = new Map(); // görünen blok id → { govde, b, kap }
 const yenileZaman = new Map();
 function bagliYenile(kId, haricId) {
   clearTimeout(yenileZaman.get(kId));
@@ -397,27 +502,40 @@ function govdeKur(b) {
 function ciz() {
   canliBloklar.clear();
   govdeler.clear();
+  menuKapat();
+  dunya.innerHTML = '';
   sayfa.innerHTML = '';
+  sayfa.append(dunya);
+  let alt = 0; // konumu olmayan (eski) blokları alt alta dizmek için
+  for (const b of defter.bloklar) if (b.konum) alt = Math.max(alt, b.konum.y);
   defter.bloklar.forEach((b, i) => {
-    sayfa.append(ekleCubugu(i));
     const kap = document.createElement('section');
     kap.className = 'blok blok-' + b.tur;
     const arac = document.createElement('div');
     arac.className = 'blok-arac';
+    arac.title = 'Sürükleyerek taşı';
     arac.innerHTML =
-      `<span class="blok-tur">${BLOK_TURLERI[b.tur]?.ad || b.tur}</span>` +
+      `<span class="blok-tur">${BLOK_TURLERI[b.tur]?.ad || b.tur}</span><span class="bosluk"></span>` +
       '<button data-is="ad" title="Adlandır / kütüphaneye ekle">✎</button>' +
-      '<button data-is="yukari" title="Yukarı taşı">↑</button>' +
-      '<button data-is="asagi" title="Aşağı taşı">↓</button>' +
       '<button data-is="sil" title="Sil">✕</button>';
     arac.onclick = (e) => {
       const is = e.target.dataset.is;
       if (is === 'ad') blokAdlandir(b);
-      if (is === 'yukari') blokTasi(i, -1);
-      if (is === 'asagi') blokTasi(i, 1);
       if (is === 'sil') blokSil(i);
     };
+    arac.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      const { x, y } = b.konum;
+      surukle(arac, e, (dx, dy) => {
+        b.konum.x = yasla(x + dx);
+        b.konum.y = yasla(y + dy);
+        kap.style.left = b.konum.x + 'px';
+        kap.style.top = b.konum.y + 'px';
+      });
+    });
+    kap.addEventListener('pointerdown', () => { kap.style.zIndex = ++enUst; }, true);
     kap.append(arac);
+
     const k = b.kutuphane && kutBlok(b.kutuphane);
     if (k) {
       const et = document.createElement('div');
@@ -438,10 +556,33 @@ function ciz() {
     }
     const govde = govdeKur(b);
     kap.append(govde);
-    govdeler.set(b.id, { govde, b });
-    sayfa.append(kap);
+
+    const boyut = document.createElement('div');
+    boyut.className = 'blok-boyut';
+    boyut.title = 'Genişliği değiştir';
+    boyut.addEventListener('pointerdown', (e) => {
+      const g = b.konum.g;
+      surukle(boyut, e, (dx) => {
+        b.konum.g = Math.max(200, yasla(g + dx));
+        kap.style.width = b.konum.g + 'px';
+      });
+    });
+    kap.append(boyut);
+
+    const yeni = !b.konum;
+    if (yeni) b.konum = { x: 0, y: 0, g: VARSAYILAN_G[b.tur] || 640 };
+    kap.style.left = b.konum.x + 'px';
+    kap.style.top = b.konum.y + 'px';
+    kap.style.width = b.konum.g + 'px';
+    dunya.append(kap);
+    if (yeni) {
+      b.konum.y = yasla(alt + (alt ? KARE : 0));
+      kap.style.top = b.konum.y + 'px';
+      alt = b.konum.y + kap.offsetHeight;
+      degisti();
+    }
+    govdeler.set(b.id, { govde, b, kap });
   });
-  sayfa.append(ekleCubugu(defter.bloklar.length));
 }
 
 // ---------- defter yükleme ----------
@@ -486,6 +627,8 @@ async function yukle(ad) {
   document.title = (defter.baslik || ad) + ' — Goldbach Defteri';
   await Promise.all([listeyiDoldur(), kutuphaneYukle(), kullanimYukle()]);
   eskiBaglariTasi();
+  gorunum = { x: 40, y: 20, z: 1, ...defter.gorunum };
+  gorunumUygula(false);
   ciz();
 }
 
@@ -516,11 +659,20 @@ window.addEventListener('hashchange', () => {
 });
 
 $('#tumunu-calistir').addEventListener('click', async () => {
-  for (const b of defter.bloklar) {
+  // yukarıdan aşağı, soldan sağa
+  const sira = [...defter.bloklar].sort((a, b) => a.konum.y - b.konum.y || a.konum.x - b.konum.x);
+  for (const b of sira) {
     const c = canliBloklar.get(b.id);
     if (c?.calistir) await c.calistir();
   }
 });
+
+$('#blok-ekle').addEventListener('click', (e) => {
+  const r = sayfa.getBoundingClientRect();
+  kanvasMenu(dunyaya(r.left + r.width / 3, r.top + r.height / 3), r.left + r.width / 3, r.top + r.height / 3);
+  e.stopPropagation();
+});
+$('#sigdir').addEventListener('click', sigdir);
 
 $('#yardim-dugme').addEventListener('click', () => $('#yardim').showModal());
 

@@ -81,48 +81,61 @@ button:hover { border-color: var(--vurgu); color: var(--vurgu); }
 }
 
 /* sayfa */
+/* sonsuz kanvas: .sayfa görünüm alanı, .dunya içinde bloklar (kaydır + yakınlaştır) */
+body { height: 100vh; display: flex; flex-direction: column; overflow: hidden; background-image: none; }
 .sayfa {
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 24px 16px 200px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  cursor: default;
+  background-color: var(--kagit);
+  background-image:
+    linear-gradient(var(--kare) 1px, transparent 1px),
+    linear-gradient(90deg, var(--kare) 1px, transparent 1px);
+  touch-action: none;
 }
+.sayfa.kaydiriliyor { cursor: grabbing; }
+.dunya { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 
 .blok {
-  position: relative;
-  margin: 6px 0;
-  padding: 4px 0 4px 0;
-  border-radius: 6px;
-}
-.blok-arac {
   position: absolute;
-  left: -40px;
-  top: 4px;
+  border-radius: 6px;
+  padding: 0 4px 4px;
+}
+.blok:hover, .blok:focus-within { outline: 1px dashed var(--cizgi); background: rgba(253, 253, 248, 0.6); }
+.blok.secili { outline: 1px solid var(--vurgu); }
+.blok-arac {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  cursor: grab;
   opacity: 0;
   transition: opacity 0.12s;
+  user-select: none;
 }
+.blok-arac:active { cursor: grabbing; }
 .blok:hover .blok-arac, .blok:focus-within .blok-arac { opacity: 1; }
+.blok-arac .bosluk { flex: 1; }
 .blok-arac button { padding: 0 6px; font-size: 12px; line-height: 18px; }
-.blok-tur { font-size: 10px; color: var(--soluk); text-transform: uppercase; letter-spacing: 0.05em; text-align: center; }
-
-@media (max-width: 1080px) {
-  .blok-arac { position: static; flex-direction: row; opacity: 1; margin-bottom: 2px; }
+.blok-tur { font-size: 10px; color: var(--soluk); text-transform: uppercase; letter-spacing: 0.05em; }
+.blok-boyut {
+  position: absolute; right: -4px; bottom: -4px; width: 14px; height: 14px;
+  cursor: nwse-resize; opacity: 0;
+  background: linear-gradient(135deg, transparent 50%, var(--soluk) 50%);
+  border-radius: 0 0 4px 0;
 }
+.blok:hover .blok-boyut { opacity: 0.6; }
 
-/* bloklar arasına ekle */
-.ekle {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
-  height: 14px;
-  opacity: 0;
-  transition: opacity 0.12s;
+.kanvas-menu {
+  position: absolute; z-index: 30; min-width: 260px;
+  background: #fff; border: 1px solid var(--cizgi); border-radius: 8px;
+  padding: 6px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.12);
 }
-.ekle:hover, .ekle.acik { opacity: 1; height: auto; }
-.ekle button { font-size: 12px; padding: 0 8px; background: var(--kagit); }
-.sayfa > .ekle:last-child { opacity: 1; height: auto; margin-top: 16px; }
+.kanvas-menu .turler { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
+.kanvas-menu .baslik-k { color: var(--soluk); font-size: 11px; margin: 6px 2px 2px; }
+.yakinlik { font-size: 12px; color: var(--soluk); min-width: 40px; text-align: right; }
 
 /* metin */
 .metin-goruntu { min-height: 1.5em; padding: 2px 6px; cursor: text; }
@@ -274,11 +287,9 @@ body.boyutlaniyor .terminal-ekran { pointer-events: none; }
 .bildirim { bottom: calc(var(--terminal-h) + 20px); }
 
 /* adlandırılmış ve bağlı bloklar */
-.blok-etiket { display: flex; gap: 8px; align-items: center; font-size: 11px; margin: 0 0 2px 4px; }
+.blok-etiket { display: flex; gap: 8px; align-items: center; font-size: 11px; margin: 0 0 2px 2px; }
 .blok-ad { font-weight: 600; color: var(--vurgu); background: rgba(45, 112, 179, 0.08); padding: 0 6px; border-radius: 4px; }
 .bagli-uyari { color: var(--hata); }
-.ekle { position: relative; }
 .kayitli-menu { position: absolute; top: 100%; z-index: 12; min-width: 280px; background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; padding: 6px; font-size: 13px; box-shadow: 0 4px 16px rgba(0,0,0,0.1); }
 .kayitli-satir { display: flex; align-items: center; gap: 6px; padding: 3px 2px; }
 .kayitli-ad { flex: 1; font-weight: 600; }
-.ekle:has(.kayitli-menu) { opacity: 1; height: auto; }
