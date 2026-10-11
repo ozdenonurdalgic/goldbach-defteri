@@ -72,11 +72,13 @@ export function cizimKur(api) {
     const g = el('g', {});
     const bx = (i) => x + i * KAT_ADIM; // alt sırada i'nin, üst sırada 2k−i'nin x'i
     // bağlar (en altta)
-    for (let i = 0; i < k; i++) {
+    // i = k: k asalsa 2k = k + k; bağ kıvrımın kendisi olur
+    for (let i = 0; i <= k; i++) {
       if (asalMi(i) && asalMi(2 * k - i)) g.append(el('line', { x1: bx(i), y1: alt, x2: bx(i), y2: ust, class: 'katlama-bag' }));
     }
     // köşeli ters C
     g.append(el('polyline', { points: `${bx(0)},${alt} ${bx(k)},${alt} ${bx(k)},${ust} ${bx(0)},${ust}`, class: 'katlama-hat' }));
+    if (asalMi(k)) g.append(el('line', { x1: bx(k), y1: alt, x2: bx(k), y2: ust, class: 'katlama-kivrim-asal' }));
     // noktalar ve sayılar
     const nokta = (n, cx, cy, etiketY) => {
       g.append(el('circle', { cx, cy, r: 4, fill: asalMi(n) ? ASAL : BILESIK }));
