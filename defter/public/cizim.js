@@ -318,6 +318,241 @@ export function cizimKur(api) {
     return g;
   }
 
+  // ---------- Goldbach helezonları (3B) ----------
+  // Zemindeki çemberde 1..n eşit aralıklı nokta; k noktasından başlayan helezon 0'dan 2k'ye yükselir.
+  // m sayısı m yüksekliğinde, 2πm/T dönüşte. (p, 2k − p) asal çiftleri çubukla bağlanır.
+  // Kutuyu sürükle: döndür; tıkla: helezon seç; başlığı sürükle: taşı. Sağda n ve T kaydırıcıları.
+  const HZ_G = 460, HZ_Y = 480, HZ_KAY = 110; // çizim alanı genişliği, yüksekliği, kaydırıcı şeridi
+  const HZ_NMAX = 200, HZ_TMAX = 60;
+  const hzKaba = new Set(); // döndürülürken / kaydırılırken kaba çizilenler
+  const hzOynayan = new Set(); // T'si kendiliğinden artanlar
+  const hzT = (T) => (Number.isInteger(T) ? String(T) : T.toFixed(2));
+  const karis = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+
+  function hzBoyut(s) { s.x2 = s.x1 + HZ_G + HZ_KAY; s.y2 = s.y1 + HZ_Y; }
+  function hzIzdusum(s) {
+    const { n, T } = s;
+    const r = Math.min(0.15, (0.8 * Math.PI) / n), h = 2.2 / (2 * n);
+    const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), cp = Math.cos(s.pitch), sp = Math.sin(s.pitch);
+    const S = HZ_G / 3.6, ox = s.x1 + HZ_G / 2, oy = s.y1 + HZ_Y / 2 + 10;
+    // dünya (x, y, z yukarı) → [ekran x, ekran y, derinlik (büyük = öne)]
+    const yansit = (x, y, z) => {
+      z -= 1.1;
+      const xr = x * cy - y * sy, yr = x * sy + y * cy;
+      return [ox + S * xr, oy + S * (yr * sp - z * cp), yr * cp + z * sp];
+    };
+    // k helezonunda m sayısı; eksen taban noktasının r dışında, m = 0 tam taban noktası
+    const nokta = (k, m) => {
+      const f = (2 * Math.PI * (k - 1)) / n, a = f + Math.PI + (2 * Math.PI * m) / T;
+      return yansit(Math.cos(f) * (1 + r) + r * Math.cos(a), Math.sin(f) * (1 + r) + r * Math.sin(a), m * h);
+    };
+    return { yansit, nokta };
+  }
+
+  function hzEl(s) {
+    hzBoyut(s);
+    const { n, T } = s;
+    const { yansit, nokta } = hzIzdusum(s);
+    const g = el('g', {});
+    const xy = (p) => p[0].toFixed(1) + ',' + p[1].toFixed(1);
+    const vur = el('rect', { x: s.x1, y: s.y1, width: HZ_G, height: HZ_Y, class: 'katlama-vurus hz-vurus' + (secim.has(s.id) ? ' secili' : '') });
+    g.append(vur);
+
+    const zemin = [];
+    for (let i = 0; i <= 72; i++) zemin.push(xy(yansit(Math.cos((Math.PI * i) / 36), Math.sin((Math.PI * i) / 36), 0)));
+    g.append(el('polyline', { points: zemin.join(' '), class: 'hz-zemin' }));
+
+    // asal halkaları: m asalsa, m'yi içeren her helezonda (k ≥ m/2) m noktasından geçen yay
+    if (s.halka) {
+      for (let m = 2; m <= 2 * n; m++) {
+        if (!asalMi(m)) continue;
+        const yay = [];
+        for (let k = Math.ceil(m / 2); k <= n; k++) yay.push(xy(nokta(k, m)));
+        if (yay.length > 1) g.append(el('polyline', { points: yay.join(' '), class: 'hz-halka' }));
+      }
+    }
+
+    const cift = [];
+    let cmax = 1;
+    for (let k = 1; k <= n; k++) {
+      let c = 0;
+      for (let p = 2; p <= k; p++) if (asalMi(p) && asalMi(2 * k - p)) c++;
+      cift[k] = c;
+      cmax = Math.max(cmax, c);
+    }
+    const kaba = hzKaba.has(s.id) || hzOynayan.has(s.id);
+    const adim = Math.max(1, Math.min(Math.ceil(12 / T), Math.floor((kaba ? 8000 : 40000) / (n * (n + 1)))));
+    const derin = [];
+    for (let k = 1; k <= n; k++) derin[k] = nokta(k, 0)[2];
+    const sira = Array.from({ length: n }, (_, i) => i + 1).sort((a, b) => derin[a] - derin[b]);
+    const dmin = Math.min(...derin.slice(1)), dmax = Math.max(...derin.slice(1));
+    const sk = s.secK && s.secK <= n ? s.secK : null;
+    const ekran = []; // tıklamada en yakın helezonu bulmak için [x, y, k]
+    const tabanlar = [];
+
+    for (const k of sira) {
+      const d = dmax > dmin ? (derin[k] - dmin) / (dmax - dmin) : 1;
+      const op = sk ? (k === sk ? 1 : 0.12) : 0.3 + 0.7 * d;
+      const yay = [];
+      for (let i = 0; i <= 2 * k * adim; i++) {
+        const p = nokta(k, i / adim);
+        yay.push(xy(p));
+        if (i % adim === 0) ekran.push([p[0], p[1], k]);
+      }
+      const renk = cift[k] === 0 ? BILESIK : karis('#b8c2d0', ASAL, cift[k] / cmax);
+      g.append(el('polyline', { points: yay.join(' '), class: 'hz-hat', stroke: renk, opacity: op, 'stroke-width': k === sk ? 2 : 1 }));
+      let cubuk = '', asal = '';
+      for (let p = 2; p <= k; p++) if (asalMi(p) && asalMi(2 * k - p)) cubuk += 'M' + xy(nokta(k, p)) + 'L' + xy(nokta(k, 2 * k - p));
+      for (let m = 2; m <= 2 * k; m++) if (asalMi(m)) asal += 'M' + xy(nokta(k, m)) + 'h0';
+      if (cubuk) g.append(el('path', { d: cubuk, class: 'hz-cubuk', opacity: op * (k === sk ? 0.8 : 0.35), 'stroke-width': k === sk ? 2.5 : 1 }));
+      if (asal) g.append(el('path', { d: asal, class: 'hz-asal', opacity: op, 'stroke-width': k === sk ? 7 : 3 }));
+      tabanlar.push('M' + xy(nokta(k, 0)) + 'h0');
+    }
+    g.append(el('path', { d: tabanlar.join(''), class: 'hz-taban' }));
+    if (n <= 40) {
+      for (let k = 1; k <= n; k++) {
+        const f = (2 * Math.PI * (k - 1)) / n, [x, y] = yansit(0.9 * Math.cos(f), 0.9 * Math.sin(f), 0);
+        const t = el('text', { x, y: y + 3, class: 'katlama-sayi' });
+        t.textContent = k;
+        g.append(t);
+      }
+    }
+    if (sk) {
+      for (let m = 1; m <= 2 * sk; m++) {
+        if (!asalMi(m) && m !== sk) continue;
+        const [x, y] = nokta(sk, m);
+        const t = el('text', { x: x + 8, y: y + 3, class: 'hz-etiket' + (m === sk ? ' hz-orta' : '') });
+        t.textContent = m;
+        g.append(t);
+      }
+    }
+
+    const baslik = el('text', { x: s.x1 + HZ_G / 2, y: s.y1 - 6, class: 'katlama-baslik hz-baslik', 'text-anchor': 'middle' });
+    baslik.textContent = `n = ${n}, T = ${hzT(T)}` + (sk ? ` · k = ${sk}, 2k = ${2 * sk}, ${cift[sk]} çift` : '');
+    const ti = el('title', {}); ti.textContent = 'Sürükle: taşı';
+    baslik.append(ti);
+    baslik.addEventListener('pointerdown', (e) => {
+      if (arac !== 'sec' || e.button !== 0) return;
+      e.stopPropagation();
+      tasimaBaslat(s.id, e);
+    });
+    g.append(baslik);
+
+    // sürükle: döndür, kımıldamadan bırak: en yakın helezonu seç (boşluk → seçimi kaldır)
+    vur.addEventListener('pointerdown', (e) => {
+      if (arac !== 'sec' || e.button !== 0) return;
+      e.stopPropagation();
+      if (!secim.has(s.id)) sec(s.id, e.shiftKey);
+      const y0 = s.yaw, p0 = s.pitch, bas = dunyaya(e.clientX, e.clientY), z = api.gorunum().z;
+      let oynadi = false;
+      hzKaba.add(s.id);
+      surukle(vur, e, (dx, dy) => {
+        if (Math.abs(dx) + Math.abs(dy) > 3 / z) oynadi = true;
+        s.yaw = y0 - dx * 0.01;
+        s.pitch = Math.max(-0.3, Math.min(Math.PI / 2, p0 + dy * 0.01));
+        sekilleriCiz();
+      }, () => {
+        hzKaba.delete(s.id);
+        if (!oynadi) {
+          let en = null, ed = (12 / z) ** 2;
+          for (const [x, y, k] of ekran) {
+            const dd = (x - bas.x) ** 2 + (y - bas.y) ** 2;
+            if (dd < ed) { ed = dd; en = k; }
+          }
+          s.secK = en;
+          degisti();
+        }
+        sekilleriCiz();
+      });
+    });
+
+    // kaydırıcılar
+    const yT = s.y1 + 40, yB = s.y1 + HZ_Y - 90;
+    const kaydirici = (x, ad, deger, min, max, ata) => {
+      const yv = yB - ((Math.min(deger, max) - min) / (max - min)) * (yB - yT);
+      const baslikK = el('text', { x, y: yT - 16, class: 'hz-kay-ad', 'text-anchor': 'middle' });
+      baslikK.textContent = ad;
+      g.append(baslikK, el('line', { x1: x, y1: yT, x2: x, y2: yB, class: 'hz-ray' }), el('line', { x1: x, y1: yv, x2: x, y2: yB, class: 'hz-ray-dolu' }));
+      const tut = el('circle', { cx: x, cy: yv, r: 8, class: 'hz-dugme' });
+      tut.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.stopPropagation();
+        hzKaba.add(s.id);
+        surukle(tut, e, (dx, dy, ev) => {
+          let v = min + ((yB - yv - dy) / (yB - yT)) * (max - min);
+          v = ev.shiftKey ? Math.round(v * 10) / 10 : Math.round(v);
+          ata(Math.max(min, Math.min(max, v)));
+          sekilleriCiz();
+        }, () => { hzKaba.delete(s.id); sekilleriCiz(); });
+      });
+      const dt = el('title', {}); dt.textContent = 'Yukarı/aşağı sürükle (Shift: 0,1 adım)';
+      tut.append(dt);
+      const deg = el('text', { x, y: yB + 22, class: 'hz-deger', 'text-anchor': 'middle' });
+      deg.textContent = ad === 'T' ? hzT(deger) : deger;
+      const yt = el('title', {}); yt.textContent = 'Tıkla: değer yaz';
+      deg.append(yt);
+      deg.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        const c = prompt(`${ad} (${min}–${max}):`, deg.textContent);
+        if (c === null) return;
+        const v = Number(c.replace(',', '.'));
+        if (!(v >= min && v <= max)) return bildir(`${ad} ${min} ile ${max} arasında olmalı.`);
+        ata(ad === 'n' ? Math.round(v) : v);
+        degisti();
+        sekilleriCiz();
+      });
+      g.append(tut, deg);
+    };
+    const xn = s.x1 + HZ_G + 30, xt = s.x1 + HZ_G + 80;
+    kaydirici(xn, 'n', n, 1, HZ_NMAX, (v) => { s.n = v; });
+    kaydirici(xt, 'T', T, 1, HZ_TMAX, (v) => { s.T = v; });
+
+    const dugme = (x, y, yazi, ipucu, fn) => {
+      const t = el('text', { x, y, class: 'hz-tus', 'text-anchor': 'middle' });
+      t.textContent = yazi;
+      const tt = el('title', {}); tt.textContent = ipucu; t.append(tt);
+      t.addEventListener('pointerdown', (e) => { e.stopPropagation(); fn(); });
+      g.append(t);
+    };
+    dugme(xt, yB + 48, hzOynayan.has(s.id) ? '❚❚' : '▶', 'T kendiliğinden artsın / dursun', () => hzOynat(s));
+    dugme((xn + xt) / 2, yB + 76, s.halka ? '◉ halkalar' : '○ halkalar', 'Asal yüksekliklerde halkalar', () => { s.halka = !s.halka; degisti(); sekilleriCiz(); });
+    return g;
+  }
+
+  function hzOynat(s) {
+    if (hzOynayan.delete(s.id)) { s.T = Math.round(s.T * 100) / 100; degisti(); sekilleriCiz(); return; }
+    hzOynayan.add(s.id);
+    let once = performance.now();
+    const kare = (t) => {
+      if (!hzOynayan.has(s.id)) return;
+      if (!sekiller().includes(s)) { hzOynayan.delete(s.id); return; }
+      s.T += ((t - once) / 1000) * 0.5;
+      once = t;
+      if (s.T > HZ_TMAX) s.T = 1;
+      sekilleriCiz();
+      requestAnimationFrame(kare);
+    };
+    requestAnimationFrame(kare);
+  }
+
+  // H: helezon
+  function hzEkle() {
+    const cevap = prompt('n (ufuk, en büyük k):', '30');
+    if (cevap === null) return;
+    const n = Math.floor(Number(cevap));
+    if (!(n >= 1 && n <= HZ_NMAX)) return bildir(`n 1 ile ${HZ_NMAX} arasında olmalı.`);
+    const r = sayfa.getBoundingClientRect();
+    const p = sonFare || { x: r.left + r.width / 3, y: r.top + r.height / 3 };
+    const d = dunyaya(p.x, p.y);
+    const s = { id: id(), tur: 'helezon', n, T: 6, yaw: 0.6, pitch: 0.35, secK: null, halka: false, x1: yasla(d.x), y1: yasla(d.y) };
+    hzBoyut(s);
+    sekiller().push(s);
+    secim.clear();
+    secim.add(s.id);
+    degisti();
+    secimGoster();
+  }
+
   // M: katlama, O: çember, S: spiral, W: çift kollu spiral
   function katlamaEkle(tur = 'katlama') {
     const cevap = prompt('k (2k çift sayı):', '10');
@@ -357,6 +592,7 @@ export function cizimKur(api) {
     if (s.tur === 'cember') return cemberEl(s);
     if (s.tur === 'spiral') return spiralEl(s);
     if (s.tur === 'cift') return ciftEl(s);
+    if (s.tur === 'helezon') return hzEl(s);
     const g = document.createElementNS(SVG, 'g');
     const yap = () => {
       if (s.tur === 'cizgi') {
@@ -413,7 +649,7 @@ export function cizimKur(api) {
     svg.replaceChildren();
     for (const s of sekiller()) svg.append(sekilEl(s));
     const tek = secim.size === 1 && sekiller().find((s) => secim.has(s.id));
-    if (tek && !['katlama', 'cember', 'spiral', 'cift'].includes(tek.tur) && !grubu(tek.id)) svg.append(tutamaklar(tek));
+    if (tek && !['katlama', 'cember', 'spiral', 'cift', 'helezon'].includes(tek.tur) && !grubu(tek.id)) svg.append(tutamaklar(tek));
     gruplariCiz();
   }
 
@@ -634,6 +870,7 @@ export function cizimKur(api) {
     else if (t === 'o' && !e.altKey) { e.preventDefault(); katlamaEkle('cember'); }
     else if (t === 's' && !e.altKey) { e.preventDefault(); katlamaEkle('spiral'); }
     else if (t === 'w' && !e.altKey) { e.preventDefault(); katlamaEkle('cift'); }
+    else if (t === 'h' && !e.altKey) { e.preventDefault(); hzEkle(); }
     else if (t === 'g') { e.preventDefault(); e.shiftKey ? grubuCoz() : grupla(); }
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); seciliSil(); }
     else if (e.key === 'Escape') { aracSec('sec'); secimTemizle(); }

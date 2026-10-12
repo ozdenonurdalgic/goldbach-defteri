@@ -325,3 +325,19 @@ body.boyutlaniyor .terminal-ekran { pointer-events: none; }
 .cember-kk { fill: none; stroke: #2d70b3; stroke-width: 2; opacity: 0.6; }
 .spiral-isin { stroke: #9aa6b8; stroke-width: 1; opacity: 0.35; stroke-dasharray: 2 4; }
 .cift-baslik { pointer-events: all; cursor: pointer; }
+.hz-vurus { cursor: grab; }
+.hz-zemin { fill: none; stroke: #9aa6b8; stroke-width: 1; opacity: 0.6; }
+.hz-hat { fill: none; stroke-linejoin: round; }
+.hz-cubuk { stroke: #2d70b3; fill: none; }
+.hz-asal { stroke: #2d70b3; stroke-linecap: round; fill: none; }
+.hz-taban { stroke: #1d2330; stroke-width: 4; stroke-linecap: round; fill: none; }
+.hz-halka { fill: none; stroke: #e67e22; stroke-width: 1; opacity: 0.35; }
+.hz-etiket { font: 10px var(--kod); fill: #2d70b3; }
+.hz-etiket.hz-orta { fill: #1d2330; font-weight: 700; }
+.hz-baslik { pointer-events: all; cursor: move; }
+.hz-kay-ad { font: 600 13px var(--kod); fill: #4a5263; }
+.hz-ray { stroke: #d5dbe4; stroke-width: 4; stroke-linecap: round; }
+.hz-ray-dolu { stroke: #2d70b3; stroke-width: 4; stroke-linecap: round; opacity: 0.6; }
+.hz-dugme { fill: #fff; stroke: #2d70b3; stroke-width: 2; pointer-events: all; cursor: ns-resize; }
+.hz-deger, .hz-tus { font: 12px var(--kod); fill: #1d2330; pointer-events: all; cursor: pointer; }
+.hz-tus:hover, .hz-deger:hover { fill: #2d70b3; }
